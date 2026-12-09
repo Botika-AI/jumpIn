@@ -13,8 +13,6 @@ Elenco dei problemi **noti e ricorrenti**: difetti strutturali, incoerenze e lim
 - **Sblocco attestato** è ricalcolato sia in `EsperienzePage` sia in `IMieiPage`.
 - **Formattazione date** (es. `toLocaleDateString` con opzioni specifiche) è copiata in più file.
 - **Accetta/rifiuta iscrizioni** in due pagine quasi uguali (`AdminEventi` → Iscrizioni e `AdminCandidature`): la logica comune è in `lib/iscrizioni.ts`, ma la schermata è duplicata.
-- **`generatePassword`**: funzione duplicata in più punti.
-
 ---
 
 ## Regole incoerenti
@@ -27,8 +25,6 @@ Elenco dei problemi **noti e ricorrenti**: difetti strutturali, incoerenze e lim
 ## Regole applicate solo lato client (non validate dal DB)
 
 - **QR fotografato**: il QR contiene solo testo fisso (`JUMPIN|id|tipo`); una foto condivisa permette di scansionarlo da remoto nei giorni dell'evento. Nessuna regola del database può impedirlo (soluzione prevista: QR dinamico, vedi [da-definire.md](da-definire.md)).
-- **Scadenza iscrizioni** (`scadenza_candidature`): mai applicata.
-
 ---
 
 ## Valori fissi nel codice
@@ -42,12 +38,6 @@ Elenco dei problemi **noti e ricorrenti**: difetti strutturali, incoerenze e lim
 ## Bug date
 
 Alcune parti del codice usano UTC (`toISOString`), altre l'ora locale. Possono non coincidere vicino alla mezzanotte.
-
----
-
-## Canale realtime non chiuso
-
-Il canale realtime su `iscrizioni_eventi` aperto in `EsperienzePage` non viene chiuso allo smontaggio del componente — potenziale memory leak e comportamenti inattesi.
 
 ---
 

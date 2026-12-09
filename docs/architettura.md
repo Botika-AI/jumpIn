@@ -9,7 +9,7 @@ Aggiorna questo file quando aggiungi, sposti o elimini file o pagine.
 Stati: `loading | login | register | onboarding | dashboard | reset | set-password`
 
 - **login**: mostra form login. Al submit richiede accettazione normativa privacy e scrive `access_logs`.
-- **register**: form registrazione → `auth.signUp` con metadati → trigger `handle_new_user` crea `profiles` → `upsert` profilo come backup → poi **onboarding**.
+- **register**: form registrazione → `auth.signUp` con metadati → trigger `handle_new_user` crea `profiles` (l'app non lo scrive: lo studente non può modificare `id` ed `email`) → poi **onboarding**.
 - **onboarding**: raccoglie interessi e obiettivi. Solo subito dopo la registrazione, non riapribile.
 - **dashboard**: se `profiles.is_admin = true` → `AdminShell`, altrimenti `AppShell`.
 
@@ -86,7 +86,8 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
 | `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
-| `lib/materiali.ts` | Materiali: `caricaMateriali` (file del bucket privato `materiali` con link temporanei), `caricaFileMateriale`, `eliminaMateriale` |
+| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso). Usato da `IMieiPage` |
+| `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
 | `lib/certificateGenerator.ts` | Genera PDF attestati con `jspdf`/`pdf-lib`; placeholder: `{{nome_studente}}`, `{{cognome_studente}}`, `{{nome_scuola}}`, `{{nome_evento}}`, `{{data_emissione}}` |
 
 ---

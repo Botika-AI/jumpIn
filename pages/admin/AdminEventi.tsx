@@ -8,7 +8,7 @@ import QRCode from 'qrcode';
 import { supabase } from '../../lib/supabase';
 import { resizeImage } from '../../lib/imageUtils';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
-import { caricaMateriali, caricaFileMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
+import { caricaMaterialiAdmin, aggiungiMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -455,7 +455,7 @@ const MaterialiManager: React.FC<{ eventId: string }> = ({ eventId }) => {
   const [errore, setErrore]           = useState<string | null>(null);
 
   useEffect(() => {
-    caricaMateriali(eventId).then(setMateriali);
+    caricaMaterialiAdmin(eventId).then(setMateriali);
   }, [eventId]);
 
   const handleAdd = async () => {
@@ -464,20 +464,12 @@ const MaterialiManager: React.FC<{ eventId: string }> = ({ eventId }) => {
     if (tipo === 'file' && !file)       { setErrore('Seleziona un file.'); return; }
     setUploading(true); setErrore(null);
 
-    // I file vanno nello spazio privato "materiali": in `url` si salva il percorso.
-    let finalUrl = url.trim();
-    if (tipo === 'file' && file) {
-      const caricato = await caricaFileMateriale(eventId, file);
-      if ('errore' in caricato) { setErrore(caricato.errore); setUploading(false); return; }
-      finalUrl = caricato.percorso;
-    }
-
-    const { error: dbErr } = await supabase.from('materiali_eventi')
-      .insert({ event_id: eventId, titolo: titolo.trim(), tipo, url: finalUrl });
+    const msg = await aggiungiMateriale(eventId, titolo.trim(),
+      tipo === 'file' && file ? { tipo: 'file', file } : { tipo: 'link', url: url.trim() });
 
     setUploading(false);
-    if (dbErr) { setErrore('Errore: ' + dbErr.message); return; }
-    setMateriali(await caricaMateriali(eventId));
+    if (msg) { setErrore(msg); return; }
+    setMateriali(await caricaMaterialiAdmin(eventId));
     setTitolo(''); setUrl(''); setFile(null);
   };
 
@@ -501,10 +493,13 @@ const MaterialiManager: React.FC<{ eventId: string }> = ({ eventId }) => {
                 : <Link size={14} className="text-blue-400 shrink-0" />
               }
               <span className="text-sm text-gray-700 flex-1 truncate">{m.titolo}</span>
-              <a href={m.url} target="_blank" rel="noopener noreferrer"
-                className="text-xs text-orange-500 font-semibold hover:underline shrink-0">
-                {m.tipo === 'file' ? 'Scarica' : 'Apri'}
-              </a>
+              {m.url
+                ? <a href={m.url} target="_blank" rel="noopener noreferrer"
+                    className="text-xs text-orange-500 font-semibold hover:underline shrink-0">
+                    {m.tipo === 'file' ? 'Scarica' : 'Apri'}
+                  </a>
+                : <span className="text-xs text-red-400 shrink-0">File non trovato</span>
+              }
               <button type="button" onClick={() => handleDelete(m)}
                 className="text-gray-300 hover:text-red-400 transition-colors shrink-0">
                 <Trash2 size={14} />

@@ -37,14 +37,21 @@ export async function richiediIscrizione(eventId: string, userId: string): Promi
 /**
  * Lo studente annulla la propria Iscrizione. Il database lo permette solo prima
  * dell'inizio dell'evento e non per le iscrizioni rifiutate: in quei casi non
- * dà errore ma non cancella nulla, quindi si controllano le righe cancellate.
+ * dà errore ma non cancella nulla, quindi si controllano le righe cancellate e,
+ * se non ce ne sono, si rilegge l'Iscrizione per dare il motivo giusto.
  */
 export async function annullaIscrizione(eventId: string, userId: string): Promise<string | null> {
   const { data, error } = await supabase.from('iscrizioni_eventi')
     .delete().eq('event_id', eventId).eq('user_id', userId).select('id');
   if (error) return 'Errore durante l\'annullamento. Riprova.';
-  if (!data || data.length === 0) return 'Non è più possibile annullare: l\'evento è già iniziato.';
-  return null;
+  if (data && data.length > 0) return null;
+
+  const { data: rimasta, error: letturaErr } = await supabase.from('iscrizioni_eventi')
+    .select('stato').eq('event_id', eventId).eq('user_id', userId).maybeSingle();
+  if (letturaErr) return 'Errore durante l\'annullamento. Riprova.';
+  if (!rimasta) return null; // già annullata (es. da un'altra scheda): il risultato è quello voluto
+  if (rimasta.stato === 'rifiutata') return 'Questa iscrizione è già stata rifiutata o annullata dall\'organizzazione.';
+  return 'Non è più possibile annullare: l\'evento è già iniziato.';
 }
 
 /**

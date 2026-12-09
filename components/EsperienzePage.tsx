@@ -517,6 +517,10 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   const sentinelRef                     = useRef<HTMLDivElement>(null);
   const openedFromExternal              = useRef(false);
 
+  const ricaricaIscrizioni = (userId: string) =>
+    supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', userId)
+      .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
+
   useEffect(() => {
     supabase.from('events').select('*').eq('stato', 'pubblicato').order('event_date', { ascending: true })
       .then(({ data }) => {
@@ -531,25 +535,10 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
 
     caricaPostiAccettati().then(setAcceptedCounts);
 
+    // Nessun aggiornamento in tempo reale (Supabase Realtime non è attivo):
+    // lo stato delle Iscrizioni si legge all'apertura e dopo ogni azione dello studente.
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', user.id)
-        .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
-
-      const channel = supabase
-        .channel('iscrizioni-realtime')
-        .on('postgres_changes', {
-          event: '*',
-          schema: 'public',
-          table: 'iscrizioni_eventi',
-          filter: `user_id=eq.${user.id}`,
-        }, () => {
-          supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', user.id)
-            .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
-        })
-        .subscribe();
-
-      return () => { supabase.removeChannel(channel); };
+      if (user) ricaricaIscrizioni(user.id);
     });
   }, []);
 
@@ -594,8 +583,16 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     if (!user) return;
     const errore = await annullaIscrizione(ev.id, user.id);
     setConfirmCancel(null);
-    if (errore) { showToast(errore); return; }
+    if (errore) {
+      showToast(errore);
+      // L'Iscrizione può essere cambiata nel frattempo (es. rifiutata dall'admin):
+      // si rilegge lo stato vero invece di aspettare l'aggiornamento in tempo reale.
+      ricaricaIscrizioni(user.id);
+      caricaPostiAccettati().then(setAcceptedCounts);
+      return;
+    }
     setIscrizioni(prev => prev.filter(i => i.event_id !== ev.id));
+    caricaPostiAccettati().then(setAcceptedCounts); // se era accettata, il posto si è liberato
     closeDetail();
     showToast('Iscrizione cancellata');
   };
