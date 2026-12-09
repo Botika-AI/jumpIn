@@ -1,4 +1,5 @@
-// Prova della Fase 2 / voci 5 e 6 (date delle Iscrizioni) — SOLO Development.
+// Prova della Fase 2 / voci 5, 5-bis e 6 (date delle Iscrizioni) — SOLO Development.
+// Dalla voce 5-bis (09/12/2026) le iscrizioni chiudono al più tardi il giorno prima dell'inizio.
 // Uso: node scripts/sicurezza/prova-fase2-voce5-6.mjs "$PWD"
 //
 // PRIMA, nel SQL Editor di Development, eseguire la preparazione qui sotto
@@ -18,6 +19,7 @@
 //     ('prova-v56-i3', 'PROVA v56 i3 futuro, scadenza oggi',      oggi + 10, oggi + 10, oggi,     'pubblicato'),
 //     ('prova-v56-i4', 'PROVA v56 i4 iniziato oggi, senza scad.', oggi,      oggi + 1,  NULL,     'pubblicato'),
 //     ('prova-v56-i5', 'PROVA v56 i5 iniziato ieri, scad. +3 gg', oggi - 1,  oggi + 1,  oggi + 3, 'pubblicato'),
+//     ('prova-v56-i6', 'PROVA v56 i6 futuro, scad. dopo inizio',  oggi + 10, oggi + 10, oggi + 20,'pubblicato'),
 //     ('prova-v56-d1', 'PROVA v56 d1 futuro, accettata',          oggi + 10, oggi + 10, NULL,     'pubblicato'),
 //     ('prova-v56-d2', 'PROVA v56 d2 futuro, in attesa',          oggi + 10, oggi + 10, NULL,     'pubblicato'),
 //     ('prova-v56-d3', 'PROVA v56 d3 iniziato oggi, accettata',   oggi,      oggi + 1,  NULL,     'pubblicato'),
@@ -61,7 +63,7 @@ const call = async (path, opts = {}) => {
 const me = (await call(`rest/v1/profiles?id=eq.${uid}&select=is_admin`)).body;
 if (me[0]?.is_admin !== false) { console.error('STOP: l\'account di prova non è uno studente normale.'); process.exit(1); }
 const eventi = (await call('rest/v1/events?select=id&id=like.prova-v56-*')).body;
-if (!Array.isArray(eventi) || eventi.length !== 11) { console.error(`STOP: eventi di prova trovati ${eventi?.length ?? 0} su 11: esegui la preparazione.`); process.exit(1); }
+if (!Array.isArray(eventi) || eventi.length !== 12) { console.error(`STOP: eventi di prova trovati ${eventi?.length ?? 0} su 12: esegui la preparazione.`); process.exit(1); }
 
 let errori = 0;
 const esito = (nome, superato, dettaglio) => {
@@ -90,7 +92,9 @@ esito('REGOLA: scadenza oggi → rifiutato (si chiude il giorno prima)', !r.ok, 
 r = await iscrivi('prova-v56-i4');
 esito('REGOLA: senza scadenza, evento iniziato oggi → rifiutato', !r.ok, `HTTP ${r.status}`);
 r = await iscrivi('prova-v56-i5');
-esito('REGOLA: evento iniziato ma scadenza futura → ok (vale la scadenza)', r.ok, `HTTP ${r.status}`);
+esito('REGOLA 5-bis: evento iniziato ma scadenza futura → rifiutato (chiude all\'inizio)', !r.ok, `HTTP ${r.status}`);
+r = await iscrivi('prova-v56-i6');
+esito('USO NORMALE 5-bis: evento futuro, scadenza dopo l\'inizio → ok', r.ok, `HTTP ${r.status}`);
 
 console.log('\n--- Voce 6. Annullamento ---');
 let n = await annulla('prova-v56-d1');
