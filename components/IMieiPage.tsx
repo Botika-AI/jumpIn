@@ -6,6 +6,8 @@ import {
   ScrollText, Download, Globe,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { caricaMateriali } from '../lib/materiali';
+import { statoEvento } from '../lib/date';
 import { UserProfile } from '../types';
 import QrScanner from './QRScanner';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
@@ -81,15 +83,6 @@ function extractCity(location: string | null): string | null {
   return location.split(',')[0].trim();
 }
 
-function eventoStatus(ev: EventoIscritto): 'futuro' | 'in_corso' | 'concluso' {
-  const today = new Date();
-  const start = new Date(ev.event_date);
-  const end   = ev.event_end ? new Date(ev.event_end) : new Date(ev.event_date);
-  end.setHours(23, 59, 59, 999);
-  if (today < start) return 'futuro';
-  if (today > end)   return 'concluso';
-  return 'in_corso';
-}
 
 async function processQrScan(text: string, userId: string): Promise<{ ok: boolean; msg: string }> {
   const parts = text.split('|');
@@ -100,14 +93,17 @@ async function processQrScan(text: string, userId: string): Promise<{ ok: boolea
   const { data: ev } = await supabase.from('events').select('id, event_date, event_end').eq('id', eventId).single();
   if (!ev) return { ok: false, msg: 'Evento non trovato' };
 
-  const today = new Date();
-  const start = new Date(ev.event_date);
-  const end   = ev.event_end ? new Date(ev.event_end) : new Date(ev.event_date);
-  end.setHours(23, 59, 59, 999);
-  if (today < start) return { ok: false, msg: 'Evento non ancora iniziato' };
-  if (today > end)   return { ok: false, msg: 'Evento terminato' };
+  const stato = statoEvento(ev);
+  if (stato === 'futuro')   return { ok: false, msg: 'Evento non ancora iniziato' };
+  if (stato === 'concluso') return { ok: false, msg: 'Evento terminato' };
 
-  await supabase.from('attendances').insert({ user_id: userId, event_id: eventId, type: tipo });
+  // Il database accetta la scansione solo con Iscrizione accettata e nei giorni dell'evento (ora italiana).
+  const { error } = await supabase.from('attendances').insert({ user_id: userId, event_id: eventId, type: tipo });
+  if (error) {
+    return error.code === '42501'
+      ? { ok: false, msg: 'Scansione non valida: serve un\'iscrizione accettata a questo evento, nei giorni dell\'evento' }
+      : { ok: false, msg: 'Errore durante la scansione. Riprova.' };
+  }
   await supabase.from('profiles').update({ last_checkin: new Date().toISOString() }).eq('id', userId);
 
   return { ok: true, msg: tipo === 'ingresso' ? 'Check-in registrato!' : 'Check-out registrato!' };
@@ -121,7 +117,7 @@ const EventCard: React.FC<{
   onScan: () => void;
   onFeedback: () => void;
 }> = ({ ev, onDetail, onScan, onFeedback }) => {
-  const status       = eventoStatus(ev);
+  const status       = statoEvento(ev);
   const isConcluso   = status === 'concluso';
   const isConfermato = ev.statoIscrizione === 'accettata';
 
@@ -253,7 +249,7 @@ const DetailView: React.FC<{
   const [generando, setGenerando]     = useState(false);
   const [haPartecipato, setHaPartecipato] = useState<boolean | null>(null);
   const gradient     = gradientForId(ev.id);
-  const status       = eventoStatus(ev);
+  const status       = statoEvento(ev);
   const isConcluso   = status === 'concluso';
   const isConfermato = ev.statoIscrizione === 'accettata';
 
@@ -264,8 +260,7 @@ const DetailView: React.FC<{
   ];
 
   useEffect(() => {
-    supabase.from('materiali_eventi').select('*').eq('event_id', ev.id).order('created_at')
-      .then(({ data }) => setMateriali((data ?? []) as any[]));
+    caricaMateriali(ev.id).then(setMateriali);
 
     supabase.from('certificati')
       .select('id, titolo, descrizione, immagine_url, campi_dinamici')
@@ -827,7 +822,7 @@ export const IMieiPage: React.FC<Props> = ({ user, onNavigate, onDetailChange })
         ) : (() => {
           const filtered = eventi.filter(ev => {
             const matchSearch = !search || ev.name.toLowerCase().includes(search.toLowerCase());
-            const status = eventoStatus(ev);
+            const status = statoEvento(ev);
             const statoLabel = ev.statoIscrizione === 'accettata'
               ? (status === 'concluso' ? 'Completato' : 'Confermata')
               : 'In attesa';

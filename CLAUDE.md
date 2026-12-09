@@ -2,6 +2,8 @@
 
 Guida operativa per Claude Code.
 
+> **Lavori in corso (dal 18/11/2026)**: revisione completa sul branch `refactor/review-architettura`. Prima di tutto leggi [docs/piano-lavori.md](docs/piano-lavori.md). Termini del dominio: [GLOSSARY.md](GLOSSARY.md).
+
 ## Cos'è JumpIn
 
 Piattaforma di orientamento per studenti delle superiori di Rimini e provincia, gestita da Fattor Comune. Gli studenti scoprono esperienze, si iscrivono (con approvazione admin), fanno check-in con QR, ricevono badge e attestati PDF, vedono offerte lavoro di aziende partner, ricevono notifiche.
@@ -19,7 +21,7 @@ SPA Vite + React 19 + TypeScript. Supabase (Auth, Postgres, Storage) chiamato di
 
 - **Studente**: account personale; esperienze, iscrizioni, check-in QR, attestati, badge, offerte di lavoro, profilo.
 - **Admin** (`profiles.is_admin = true`): crea e pubblica le esperienze, conferma o rifiuta le iscrizioni e genera i QR di ogni evento; monitora presenze e feedback.
-  Crea i badge e gli attestati e li assegna agli studenti (a mano o con la regola automatica "almeno N eventi"); gestisce studenti, aziende partner e offerte di lavoro.
+  Crea i badge e gli attestati e li assegna agli studenti a mano (l'assegnazione automatica è rinviata: vedi docs/da-definire.md); gestisce studenti, aziende partner e offerte di lavoro.
   Decide cosa compare nella home degli studenti (sezioni ed esperienze in evidenza) e può inviare notifiche a tutti.
 - **Azienda**: pubblica offerte tramite l'admin e ha una pagina pubblica; il portale aziende `/azienda` è fermo.
 
@@ -57,7 +59,7 @@ La navigazione interna usa `useState`, non URL (tranne `/azienda`).
 
 - **Esperienza** (studente) = **Evento** (admin) = tabella `events`. "Concluso" è calcolato dalle date, non è uno stato nel DB.
 - **Iscrizione** = riga in `iscrizioni_eventi` (stati: `in_attesa | accettata | rifiutata`). In admin si chiama "candidatura".
-- **Evento completato** (ai fini di attestato e progressi) = studente con sia `ingresso` sia `uscita` in `attendances`. Il badge automatico invece conta qualsiasi presenza.
+- **Evento completato** (ai fini di attestato e progressi) = studente con sia `ingresso` sia `uscita` in `attendances`.
 - **Nominare admin**: `UPDATE public.profiles SET is_admin = true WHERE email = '...';`
 
 ## Check-in QR
@@ -66,7 +68,7 @@ La navigazione interna usa `useState`, non URL (tranne `/azienda`).
 - **Generazione**: Admin → Eventi → clic sul titolo dell'evento → QR di ingresso e uscita, generati lato client (libreria `qrcode`) e scaricabili in PNG. Un nuovo evento non richiede modifiche a codice o variabili d'ambiente.
 - **Scansione**: Studente → Miei eventi → evento con iscrizione confermata e non concluso → scanner (`components/QRScanner.tsx`, `html5-qrcode`).
 - **Validazione** (`processQrScan` in `components/IMieiPage.tsx`): formato corretto, evento esistente, data odierna compresa tra `event_date` ed `event_end`. Poi INSERT in `attendances` e UPDATE di `profiles.last_checkin`.
-- Ogni scansione aggiunge una riga, senza limiti. Il QR non verifica che lo studente sia iscritto: vedi [docs/problemi-noti.md](docs/problemi-noti.md).
+- **Regola nel database** (policy `attendances_insert_own`): la scansione è accettata solo con Iscrizione `accettata` e nei giorni dell'evento in ora italiana. Ogni scansione valida aggiunge una riga, senza limiti.
 
 ## Database
 

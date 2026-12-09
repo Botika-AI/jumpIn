@@ -12,9 +12,7 @@ Elenco dei problemi **noti e ricorrenti**: difetti strutturali, incoerenze e lim
 - **"Evento completato"** (ingresso + uscita in `attendances`) è ricalcolato indipendentemente in: `HomeDashboard`, `ProfileSettingsPage`, `AdminBadge`, `EsperienzePage`, `IMieiPage`.
 - **Sblocco attestato** è ricalcolato sia in `EsperienzePage` sia in `IMieiPage`.
 - **Formattazione date** (es. `toLocaleDateString` con opzioni specifiche) è copiata in più file.
-- **Accetta/rifiuta iscrizioni**: in `AdminEventi` senza controllo posti; in `AdminCandidature` con controllo posti.
-- **`generatePassword`**: funzione duplicata in più punti.
-
+- **Accetta/rifiuta iscrizioni** in due pagine quasi uguali (`AdminEventi` → Iscrizioni e `AdminCandidature`): la logica comune è in `lib/iscrizioni.ts`, ma la schermata è duplicata.
 ---
 
 ## Regole incoerenti
@@ -26,11 +24,7 @@ Elenco dei problemi **noti e ricorrenti**: difetti strutturali, incoerenze e lim
 
 ## Regole applicate solo lato client (non validate dal DB)
 
-- **Posti massimi** degli eventi: il DB non ha vincoli; controllato solo in `AdminCandidature`.
-- **Validità del QR**: non verifica che lo studente sia iscritto e accettato; non blocca doppie scansioni dello stesso tipo.
-- **Visibilità degli eventi** (`visibilita`): non applicata a livello RLS.
-- **Scadenza iscrizioni** (`scadenza_candidature`): mai applicata.
-
+- **QR fotografato**: il QR contiene solo testo fisso (`JUMPIN|id|tipo`); una foto condivisa permette di scansionarlo da remoto nei giorni dell'evento. Nessuna regola del database può impedirlo (soluzione prevista: QR dinamico, vedi [da-definire.md](da-definire.md)).
 ---
 
 ## Valori fissi nel codice
@@ -47,12 +41,6 @@ Alcune parti del codice usano UTC (`toISOString`), altre l'ora locale. Possono n
 
 ---
 
-## Canale realtime non chiuso
-
-Il canale realtime su `iscrizioni_eventi` aperto in `EsperienzePage` non viene chiuso allo smontaggio del componente — potenziale memory leak e comportamenti inattesi.
-
----
-
 ## Dati scritti ma mai letti (e viceversa)
 
 | Campo / tabella | Problema |
@@ -61,14 +49,6 @@ Il canale realtime su `iscrizioni_eventi` aperto in `EsperienzePage` non viene c
 | `company_interests` | Letto da `AziendePage` (area studente), mai scritto da nessuna parte |
 | `job_applications.stato` | Mai gestito da nessuna parte |
 | "Salva" offerta lavoro | L'azione di salvataggio non persiste i dati |
-
----
-
-## Sicurezza da sistemare
-
-- Policy `anon FOR ALL USING (true)` sulle tabelle del portale aziende: chiunque può leggere e scrivere senza autenticazione.
-- **Password aziende in chiaro** in `aziende.password_temp`.
-- La policy `profiles_update_own` non limita le colonne modificabili: verificare che uno studente non possa impostare `is_admin = true` su se stesso.
 
 ---
 

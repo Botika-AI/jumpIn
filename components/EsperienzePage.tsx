@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { CoverImage } from './CoverImage';
 import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
+import { caricaMateriali } from '../lib/materiali';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
 
 interface Evento {
@@ -18,7 +20,6 @@ interface Evento {
   modalita: string | null;
   cosa_impari: string[];
   requisiti: string | null;
-  form_esterno: string | null;
   max_partecipanti: number | null;
 }
 
@@ -175,8 +176,7 @@ const EventoDetail: React.FC<{
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from('materiali_eventi').select('*').eq('event_id', ev.id).order('created_at')
-      .then(({ data }) => setMateriali((data ?? []) as any[]));
+    caricaMateriali(ev.id).then(setMateriali);
 
     supabase.from('certificati')
       .select('id, titolo, descrizione, immagine_url, campi_dinamici, visibilita')
@@ -484,19 +484,11 @@ const EventoDetail: React.FC<{
                 className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
                 Indietro
               </button>
-              {ev.form_esterno ? (
-                <a href={ev.form_esterno} target="_blank" rel="noopener noreferrer"
-                  className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white text-center active:opacity-80 transition-opacity"
-                  style={{ background: '#FF7A00', boxShadow: '0 4px 14px rgba(255,122,0,0.35)' }}>
-                  Partecipa
-                </a>
-              ) : (
-                <button onClick={onEnroll}
-                  className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white active:opacity-80 transition-opacity"
-                  style={{ background: '#FF7A00', boxShadow: '0 4px 14px rgba(255,122,0,0.35)' }}>
-                  Partecipa
-                </button>
-              )}
+              <button onClick={onEnroll}
+                className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white active:opacity-80 transition-opacity"
+                style={{ background: '#FF7A00', boxShadow: '0 4px 14px rgba(255,122,0,0.35)' }}>
+                Partecipa
+              </button>
             </>
           )}
         </div>
@@ -525,6 +517,10 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   const sentinelRef                     = useRef<HTMLDivElement>(null);
   const openedFromExternal              = useRef(false);
 
+  const ricaricaIscrizioni = (userId: string) =>
+    supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', userId)
+      .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
+
   useEffect(() => {
     supabase.from('events').select('*').eq('stato', 'pubblicato').order('event_date', { ascending: true })
       .then(({ data }) => {
@@ -537,34 +533,12 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
         }
       });
 
-    supabase.from('iscrizioni_eventi').select('event_id').eq('stato', 'accettata')
-      .then(({ data }) => {
-        const counts: Record<string, number> = {};
-        for (const row of (data ?? []) as { event_id: string }[]) {
-          counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
-        }
-        setAcceptedCounts(counts);
-      });
+    caricaPostiAccettati().then(setAcceptedCounts);
 
+    // Nessun aggiornamento in tempo reale (Supabase Realtime non è attivo):
+    // lo stato delle Iscrizioni si legge all'apertura e dopo ogni azione dello studente.
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', user.id)
-        .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
-
-      const channel = supabase
-        .channel('iscrizioni-realtime')
-        .on('postgres_changes', {
-          event: '*',
-          schema: 'public',
-          table: 'iscrizioni_eventi',
-          filter: `user_id=eq.${user.id}`,
-        }, () => {
-          supabase.from('iscrizioni_eventi').select('event_id, stato').eq('user_id', user.id)
-            .then(({ data }) => setIscrizioni((data ?? []) as Iscrizione[]));
-        })
-        .subscribe();
-
-      return () => { supabase.removeChannel(channel); };
+      if (user) ricaricaIscrizioni(user.id);
     });
   }, []);
 
@@ -598,20 +572,27 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { error } = await supabase.from('iscrizioni_eventi')
-      .insert({ event_id: ev.id, user_id: user.id, stato: 'in_attesa' });
-    if (!error) {
-      setIscrizioni(prev => [...prev, { event_id: ev.id, stato: 'in_attesa' }]);
-      showToast('La tua richiesta di partecipazione è stata inviata');
-    }
+    const errore = await richiediIscrizione(ev.id, user.id);
+    if (errore) { showToast(errore); return; }
+    setIscrizioni(prev => [...prev, { event_id: ev.id, stato: 'in_attesa' }]);
+    showToast('La tua richiesta di partecipazione è stata inviata');
   };
 
   const handleCancel = async (ev: Evento) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from('iscrizioni_eventi').delete().eq('event_id', ev.id).eq('user_id', user.id);
-    setIscrizioni(prev => prev.filter(i => i.event_id !== ev.id));
+    const errore = await annullaIscrizione(ev.id, user.id);
     setConfirmCancel(null);
+    if (errore) {
+      showToast(errore);
+      // L'Iscrizione può essere cambiata nel frattempo (es. rifiutata dall'admin):
+      // si rilegge lo stato vero invece di aspettare l'aggiornamento in tempo reale.
+      ricaricaIscrizioni(user.id);
+      caricaPostiAccettati().then(setAcceptedCounts);
+      return;
+    }
+    setIscrizioni(prev => prev.filter(i => i.event_id !== ev.id));
+    caricaPostiAccettati().then(setAcceptedCounts); // se era accettata, il posto si è liberato
     closeDetail();
     showToast('Iscrizione cancellata');
   };

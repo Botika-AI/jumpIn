@@ -144,14 +144,9 @@ const AuthApp: React.FC = () => {
       return;
     }
 
-    await supabase.from('profiles').upsert({
-      id: data.user.id,
-      first_name: formData.firstName,
-      last_name: formData.lastName,
-      email: formData.email,
-      school,
-      dob: formData.dob,
-    });
+    // Il profilo lo crea il database (trigger on_auth_user_created → handle_new_user)
+    // con i dati passati in options.data: l'app non deve scriverlo. Lo studente non ha
+    // il permesso di modificare id ed email (Fase 1 di sicurezza).
 
     setUser({
       id: data.user.id,

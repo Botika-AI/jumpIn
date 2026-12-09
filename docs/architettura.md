@@ -9,7 +9,7 @@ Aggiorna questo file quando aggiungi, sposti o elimini file o pagine.
 Stati: `loading | login | register | onboarding | dashboard | reset | set-password`
 
 - **login**: mostra form login. Al submit richiede accettazione normativa privacy e scrive `access_logs`.
-- **register**: form registrazione → `auth.signUp` con metadati → trigger `handle_new_user` crea `profiles` → `upsert` profilo come backup → poi **onboarding**.
+- **register**: form registrazione → `auth.signUp` con metadati → trigger `handle_new_user` crea `profiles` (l'app non lo scrive: lo studente non può modificare `id` ed `email`) → poi **onboarding**.
 - **onboarding**: raccoglie interessi e obiettivi. Solo subito dopo la registrazione, non riapribile.
 - **dashboard**: se `profiles.is_admin = true` → `AdminShell`, altrimenti `AppShell`.
 
@@ -85,6 +85,9 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 |---|---|
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
+| `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
+| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso). Usato da `IMieiPage` |
+| `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
 | `lib/certificateGenerator.ts` | Genera PDF attestati con `jspdf`/`pdf-lib`; placeholder: `{{nome_studente}}`, `{{cognome_studente}}`, `{{nome_scuola}}`, `{{nome_evento}}`, `{{data_emissione}}` |
 
 ---
@@ -145,6 +148,8 @@ pages/
 lib/
   supabase.ts                    # Client attivo
   imageUtils.ts                  # resizeImage → webp
+  iscrizioni.ts                  # Iscrizioni: richiesta, annullamento, accettazione admin, conteggio posti
+  materiali.ts                   # Materiali: bucket privato e link temporanei
   certificateGenerator.ts        # Generatore PDF attestati
 
 supabase/
@@ -155,6 +160,16 @@ supabase/
 
 public/
   logo.png
+
+scripts/sicurezza/
+  prova-fase1.mjs                # Prove di sicurezza Fase 1 (attacchi + uso normale) — vedi docs/piano-lavori.md
+  prova-fase1-storage.mjs        # Prove sul bucket badge-icon (solo Development)
+  prova-fase2-voce1.mjs          # Prove Fase 2 voce 1: scansione valida (solo Development)
+  prova-fase2-voce2.sql          # Prove Fase 2 voci 2-3: badge automatico, da SQL Editor (solo Development, annulla tutto)
+  prova-bug-profilo-account.sql  # Prove: modifica profilo da admin + eliminazione account (solo Development, annulla tutto)
+  prova-fase2-voce7-8-9.mjs      # Prove Fase 2 voci 7-9: materiali, spazio privato, bozze (solo Development)
+  prova-fase2-voce5-6.mjs        # Prove Fase 2 voci 5-6: date delle iscrizioni (solo Development)
+  prova-fase2-voce4.sql          # Prove Fase 2 voce 4: posti, da SQL Editor (solo Development, annulla tutto)
 
 .githooks/
   check-docs.sh                  # Controlla che docs/ sia aggiornato quando cambiano struttura o SQL
