@@ -32,6 +32,7 @@ Navigazione a stati interni, mobile-first.
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |
+| `MaterialiVuoti.tsx` | Messaggio della scheda Materiali quando non c'è nulla da mostrare, secondo lo stato dell'Iscrizione. Usato da `EsperienzePage` e `IMieiPage` |
 | `GlassCard.tsx` | Card glassmorphism riusabile |
 
 ---
@@ -116,6 +117,7 @@ components/
   OnboardingInterests.tsx        # Interessi e obiettivi (solo primo accesso)
   QRScanner.tsx                  # Overlay camera html5-qrcode
   CoverImage.tsx                 # Copertina evento 16:9 con fallback
+  MaterialiVuoti.tsx             # Messaggio Materiali vuoti (per stato dell'Iscrizione)
   GlassCard.tsx                  # Card glassmorphism riusabile
 
 pages/

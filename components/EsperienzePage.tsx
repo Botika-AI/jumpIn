@@ -4,6 +4,7 @@ import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, Book
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
 import { caricaMateriali } from '../lib/materiali';
+import { MaterialiVuoti } from './MaterialiVuoti';
 import { statoEvento, statoIscrizioni } from '../lib/date';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
 
@@ -428,19 +429,7 @@ const EventoDetail: React.FC<{
               ))}
 
               {haPartecipato !== true && materiali.length === 0 && (certificato === null || haPartecipato === false) && (
-                <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
-                    <BookOpen size={22} className="text-gray-300" />
-                  </div>
-                  <p className="font-bold font-montserrat text-gray-700 text-sm">
-                    {isIscritto ? 'Nessun materiale disponibile' : 'Materiali non ancora disponibili'}
-                  </p>
-                  <p className="text-xs text-gray-400 max-w-[200px] leading-relaxed">
-                    {isIscritto
-                      ? "I materiali saranno caricati al termine dell'evento."
-                      : 'Le risorse sono visibili solo ai partecipanti.'}
-                  </p>
-                </div>
+                <MaterialiVuoti stato={iscrizione?.stato} />
               )}
             </div>
           )}
