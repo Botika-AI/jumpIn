@@ -206,7 +206,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                 )}
                 {ev.max_partecipanti && <span className="flex items-center gap-1"><Users size={12} />{acceptedCounts[ev.id] ?? 0}/{ev.max_partecipanti} posti</span>}
               </div>
-              {nonConcluso && (
+              {statoIsc.aperte && (
                 <p className="flex items-center gap-1 text-xs text-gray-400 font-medium -mt-1 mb-2.5">
                   <Clock size={12} />{statoIsc.etichetta}
                 </p>
@@ -230,6 +230,8 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                   </span>
                 ) : !nonConcluso ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Concluso</span>
+                ) : !statoIsc.aperte ? (
+                  <span className="text-xs font-bold text-gray-400 shrink-0">Iscrizioni chiuse</span>
                 ) : isFull ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Posti esauriti</span>
                 ) : (

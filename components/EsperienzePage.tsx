@@ -123,7 +123,7 @@ const EventoCard: React.FC<{
         )}
         {ev.max_partecipanti && <span className="flex items-center gap-1"><Users size={12} />{accettati}/{ev.max_partecipanti}</span>}
       </div>
-      {!isConcluso && (
+      {statoIscrizioni(ev).aperte && (
         <p className="flex items-center gap-1 text-xs text-gray-400 font-medium -mt-2.5 mb-4">
           <Clock size={12} />{statoIscrizioni(ev).etichetta}
         </p>
@@ -141,6 +141,8 @@ const EventoCard: React.FC<{
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">In attesa di conferma</span>
         ) : isConcluso ? (
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Concluso</span>
+        ) : !statoIscrizioni(ev).aperte ? (
+          <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Iscrizioni chiuse</span>
         ) : isFull ? (
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Posti esauriti</span>
         ) : (
@@ -321,7 +323,7 @@ const EventoDetail: React.FC<{
               </>
             )}
           </div>
-          {!isConcluso && (
+          {statoIscrizioni(ev).aperte && (
             <p className="flex items-center gap-1 text-xs text-[#94A3B8] mt-1.5">
               <Clock size={11} className="shrink-0" />{statoIscrizioni(ev).etichetta}
             </p>
@@ -480,14 +482,14 @@ const EventoDetail: React.FC<{
               className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
               Indietro
             </button>
-          ) : isFull ? (
+          ) : !statoIscrizioni(ev).aperte || isFull ? (
             <>
               <button onClick={onBack}
                 className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
                 Indietro
               </button>
               <span className="flex-1 py-3.5 rounded-2xl bg-gray-100 font-bold text-sm text-gray-400 text-center">
-                Posti esauriti
+                {!statoIscrizioni(ev).aperte ? 'Iscrizioni chiuse' : 'Posti esauriti'}
               </span>
             </>
           ) : (
