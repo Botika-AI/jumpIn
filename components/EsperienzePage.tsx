@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CoverImage } from './CoverImage';
-import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe } from 'lucide-react';
+import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
 import { caricaMateriali } from '../lib/materiali';
+import { statoIscrizioni } from '../lib/date';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
 
 interface Evento {
@@ -21,6 +22,7 @@ interface Evento {
   cosa_impari: string[];
   requisiti: string | null;
   max_partecipanti: number | null;
+  scadenza_candidature: string | null;
 }
 
 interface Iscrizione {
@@ -121,6 +123,11 @@ const EventoCard: React.FC<{
         )}
         {ev.max_partecipanti && <span className="flex items-center gap-1"><Users size={12} />{accettati}/{ev.max_partecipanti}</span>}
       </div>
+      {!isConcluso && (
+        <p className="flex items-center gap-1 text-xs text-gray-400 font-medium -mt-2.5 mb-4">
+          <Clock size={12} />{statoIscrizioni(ev).etichetta}
+        </p>
+      )}
 
       {/* Bottoni */}
       <div className="flex items-center gap-2">
@@ -314,6 +321,11 @@ const EventoDetail: React.FC<{
               </>
             )}
           </div>
+          {!isConcluso && (
+            <p className="flex items-center gap-1 text-xs text-[#94A3B8] mt-1.5">
+              <Clock size={11} className="shrink-0" />{statoIscrizioni(ev).etichetta}
+            </p>
+          )}
         </div>
 
       </div>

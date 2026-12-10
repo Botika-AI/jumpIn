@@ -86,7 +86,7 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
 | `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
-| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso). Usato da `IMieiPage` |
+| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso), `statoIscrizioni` (aperte fino al giorno prima della scadenza o dell'inizio, con il testo per lo studente). Usato da `IMieiPage`, `EsperienzePage`, `HomeDashboard` |
 | `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
 | `lib/certificateGenerator.ts` | Genera PDF attestati con `jspdf`/`pdf-lib`; placeholder: `{{nome_studente}}`, `{{cognome_studente}}`, `{{nome_scuola}}`, `{{nome_evento}}`, `{{data_emissione}}` |
 
