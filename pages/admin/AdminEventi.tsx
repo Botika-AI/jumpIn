@@ -8,6 +8,7 @@ import QRCode from 'qrcode';
 import { supabase } from '../../lib/supabase';
 import { resizeImage } from '../../lib/imageUtils';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
+import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
 import { caricaMaterialiAdmin, aggiungiMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1135,21 +1136,12 @@ const IscrizioniView: React.FC<{
     const { salvati, errore: msgErrore } = await aggiornaStatoIscrizioni(targets.map(c => c.id), stato);
     setIscrizioni(prev => prev.map(c => salvati.includes(c.id) ? { ...c, stato } : c));
     await Promise.all(targets.filter(c => salvati.includes(c.id))
-      .map(c => notificaEsitoIscrizione(c.user_id, stato, nomeEvento, eventId, c.stato === 'accettata' && stato === 'rifiutata')));
+      .map(c => notificaEsitoIscrizione(c.user_id, stato, c.stato, nomeEvento, eventId)));
     if (msgErrore) setErrore(msgErrore);
   };
 
-  const updateStato = async (id: string, stato: IscrizioneStato) => {
-    const iscrizione = iscrizioni.find(c => c.id === id);
-    if (iscrizione) await applicaStato([iscrizione], stato);
-  };
-
-  // Q14: lo studente rimosso ha l'Iscrizione rifiutata e riceve un messaggio dedicato.
-  const rimuovi = async (c: Iscrizione) => {
-    const nome = [c.profiles?.first_name, c.profiles?.last_name].filter(Boolean).join(' ') || 'questo studente';
-    if (!window.confirm(`Rimuovere ${nome} da "${nomeEvento}"? Lo studente riceverà una notifica e il posto si libererà.`)) return;
-    await applicaStato([c], 'rifiutata');
-  };
+  // Iscrizione di cui si sta cambiando lo stato (finestra CambiaStatoIscrizione).
+  const [cambiaStato, setCambiaStato] = useState<Iscrizione | null>(null);
 
   const bulkUpdate = (stato: IscrizioneStato) =>
     applicaStato(iscrizioni.filter(c => c.stato === 'in_attesa'), stato);
@@ -1260,6 +1252,16 @@ const IscrizioniView: React.FC<{
         </div>
       </div>
 
+      {cambiaStato && (
+        <CambiaStatoIscrizione
+          nomeStudente={[cambiaStato.profiles?.first_name, cambiaStato.profiles?.last_name].filter(Boolean).join(' ') || cambiaStato.profiles?.email || 'Studente'}
+          nomeEvento={nomeEvento}
+          statoAttuale={cambiaStato.stato}
+          onSalva={nuovo => applicaStato([cambiaStato], nuovo)}
+          onClose={() => setCambiaStato(null)}
+        />
+      )}
+
       {inAttesa > 0 && (
         <div className="flex items-center justify-between bg-orange-50 border border-orange-100 rounded-2xl px-5 py-3.5">
           <p className="text-sm font-semibold text-orange-700">
@@ -1348,22 +1350,21 @@ const IscrizioniView: React.FC<{
                     </td>
                     <td className="px-6 py-3">
                       <div className="flex items-center gap-2">
-                        {c.stato === 'in_attesa' && (
+                        {c.stato === 'in_attesa' ? (
                           <>
-                            <button onClick={() => updateStato(c.id, 'accettata')}
+                            <button onClick={() => applicaStato([c], 'accettata')}
                               className="w-7 h-7 rounded-lg bg-green-50 flex items-center justify-center hover:bg-green-100 transition-colors" title="Accetta">
                               <Check size={14} className="text-green-600" />
                             </button>
-                            <button onClick={() => updateStato(c.id, 'rifiutata')}
+                            <button onClick={() => applicaStato([c], 'rifiutata')}
                               className="w-7 h-7 rounded-lg bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors" title="Rifiuta">
                               <X size={14} className="text-red-500" />
                             </button>
                           </>
-                        )}
-                        {c.stato === 'accettata' && (
-                          <button onClick={() => rimuovi(c)} title="Rimuovi dall'evento"
-                            className="text-sm font-semibold text-red-500 hover:text-red-600 transition-colors">
-                            Rimuovi
+                        ) : (
+                          <button onClick={() => setCambiaStato(c)}
+                            className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[#1F2430] hover:border-gray-300 transition-colors whitespace-nowrap">
+                            Cambia stato
                           </button>
                         )}
                         <button className="text-sm font-semibold text-[#F0813C] hover:text-orange-600 transition-colors">

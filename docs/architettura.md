@@ -52,6 +52,7 @@ Navigazione a stati interni.
 | `pages/admin/AziendaModal.tsx` | Dettaglio azienda (schede Account, Dati Aziendali, Richieste form, Accesso). Le "Richieste form" sono dati finti (`MOCK_RICHIESTE`) |
 | `pages/admin/AdminEventi.tsx` | Lista eventi (clic sul titolo → modale QR ingresso/uscita in PNG), `EventoForm` (riusato da AdminHomepage), materiali, notifiche broadcast, gestione iscrizioni e attività QR, export CSV |
 | `pages/admin/AdminCandidature.tsx` | Iscrizioni eventi (con controllo posti) e candidature lavoro (sola lettura) |
+| `pages/admin/CambiaStatoIscrizione.tsx` | Finestra "Cambia stato dell'iscrizione" (accettata / in attesa / rifiutata) per le iscrizioni già accettate o rifiutate (quelle in attesa hanno ✓ e ✗), usata da `AdminCandidature` e dalla lista iscrizioni di `AdminEventi` |
 | `pages/admin/AdminJobPost.tsx` | Lista job post |
 | `pages/admin/JobPostForm.tsx` | Form crea/modifica offerta lavoro |
 | `pages/admin/AdminBadge.tsx` | Lista badge e attestati |
@@ -133,6 +134,7 @@ pages/
     AziendaModal.tsx
     AdminEventi.tsx
     AdminCandidature.tsx
+    CambiaStatoIscrizione.tsx
     AdminJobPost.tsx
     JobPostForm.tsx
     AdminBadge.tsx

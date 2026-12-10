@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, ArrowLeft, Check, X, Download, Calendar, Briefcase, Users, User } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
+import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
 
 // ── Tipi ─────────────────────────────────────────────────────────────────────
 
@@ -173,22 +174,12 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
     const { salvati, errore: msgErrore } = await aggiornaStatoIscrizioni(targets.map(c => c.id), stato);
     setCandidature(prev => prev.map(c => salvati.includes(c.id) ? { ...c, stato } : c));
     await Promise.all(targets.filter(c => salvati.includes(c.id))
-      .map(c => notificaEsitoIscrizione(c.user_id, stato, nomeEntita, entityId, c.stato === 'accettata' && stato === 'rifiutata')));
+      .map(c => notificaEsitoIscrizione(c.user_id, stato, c.stato, nomeEntita, entityId)));
     if (msgErrore) setErrore(msgErrore);
   };
 
-  const updateStato = async (id: string, stato: StatoCandidatura) => {
-    if (stato === 'accettata' && isFull) return;
-    const cand = candidature.find(c => c.id === id);
-    if (cand) await applicaStato([cand], stato);
-  };
-
-  // Q14: lo studente rimosso ha l'Iscrizione rifiutata e riceve un messaggio dedicato.
-  const rimuovi = async (c: Candidatura) => {
-    const nome = [c.profiles?.first_name, c.profiles?.last_name].filter(Boolean).join(' ') || 'questo studente';
-    if (!window.confirm(`Rimuovere ${nome} da "${nomeEntita}"? Lo studente riceverà una notifica e il posto si libererà.`)) return;
-    await applicaStato([c], 'rifiutata');
-  };
+  // Iscrizione di cui si sta cambiando lo stato (finestra CambiaStatoIscrizione).
+  const [cambiaStato, setCambiaStato] = useState<Candidatura | null>(null);
 
   const bulkUpdate = async (stato: StatoCandidatura) => {
     let targets = candidature.filter(c => c.stato === 'in_attesa');
@@ -268,6 +259,16 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
         </div>
       )}
 
+      {cambiaStato && (
+        <CambiaStatoIscrizione
+          nomeStudente={[cambiaStato.profiles?.first_name, cambiaStato.profiles?.last_name].filter(Boolean).join(' ') || cambiaStato.profiles?.email || 'Studente'}
+          nomeEvento={nomeEntita}
+          statoAttuale={cambiaStato.stato}
+          onSalva={nuovo => applicaStato([cambiaStato], nuovo)}
+          onClose={() => setCambiaStato(null)}
+        />
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: 'Totale iscrizioni', value: candidature.length, color: 'text-[#1F2430]' },
@@ -317,23 +318,22 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
                 <td className="px-6 py-3"><StatoCandidaturaBadge stato={c.stato} /></td>
                 <td className="px-6 py-3">
                   <div className="flex items-center gap-2">
-                    {c.stato === 'in_attesa' && (
+                    {c.stato === 'in_attesa' ? (
                       <>
-                        <button onClick={() => updateStato(c.id, 'accettata')} disabled={isFull}
+                        <button onClick={() => applicaStato([c], 'accettata')} disabled={isFull}
                           title={isFull ? 'Posti esauriti' : 'Accetta'}
                           className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-50 text-green-600 hover:bg-green-100 disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors">
                           <Check size={13} />
                         </button>
-                        <button onClick={() => updateStato(c.id, 'rifiutata')} title="Rifiuta"
+                        <button onClick={() => applicaStato([c], 'rifiutata')} title="Rifiuta"
                           className="w-7 h-7 flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors">
                           <X size={13} />
                         </button>
                       </>
-                    )}
-                    {c.stato === 'accettata' && (
-                      <button onClick={() => rimuovi(c)} title="Rimuovi dall'evento"
-                        className="text-sm font-semibold text-red-500 hover:text-red-600 transition-colors whitespace-nowrap">
-                        Rimuovi
+                    ) : (
+                      <button onClick={() => setCambiaStato(c)}
+                        className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[#1F2430] hover:border-gray-300 transition-colors whitespace-nowrap">
+                        Cambia stato
                       </button>
                     )}
                     <button className="text-sm font-semibold text-[#F0813C] hover:text-orange-600 transition-colors whitespace-nowrap">

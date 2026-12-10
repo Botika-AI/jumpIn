@@ -55,23 +55,35 @@ export async function annullaIscrizione(eventId: string, userId: string): Promis
 }
 
 /**
- * Notifica allo studente l'esito della sua Iscrizione.
- * `rimosso`: lo studente era già accettato e l'admin lo ha rimosso (stato → rifiutata, Q14).
+ * Notifica allo studente il cambio di stato della sua Iscrizione (admin).
+ * Il messaggio dipende dallo stato precedente:
+ *   → accettata                      "Iscrizione accettata"
+ *   → rifiutata da accettata         "Iscrizione annullata" (rimozione, Q14)
+ *   → rifiutata da in attesa         "Iscrizione rifiutata"
+ *   → in attesa da accettata         "Iscrizione in attesa" (perde il posto confermato)
+ *   → in attesa da rifiutata         nessuna notifica
  */
 export async function notificaEsitoIscrizione(
   userId: string,
   stato: StatoIscrizione,
+  statoPrecedente: StatoIscrizione,
   nomeEvento: string,
   eventId: string,
-  rimosso = false,
 ): Promise<void> {
-  if (stato === 'in_attesa') return;
-  const [titolo, corpo] =
-    rimosso                 ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
-    : stato === 'accettata' ? ['Iscrizione accettata', `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`]
-    :                         ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
+  if (stato === statoPrecedente) return;
+  let testo: [string, string] | null = null;
+  if (stato === 'accettata') {
+    testo = ['Iscrizione accettata', `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`];
+  } else if (stato === 'rifiutata') {
+    testo = statoPrecedente === 'accettata'
+      ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
+      : ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
+  } else if (statoPrecedente === 'accettata') {
+    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è tornata in attesa di conferma.`];
+  }
+  if (!testo) return;
   const { error } = await supabase.from('notifiche').insert({
-    user_id: userId, tipo: 'evento', titolo, corpo, riferimento_id: eventId,
+    user_id: userId, tipo: 'evento', titolo: testo[0], corpo: testo[1], riferimento_id: eventId,
   });
   if (error) console.error('Notifica error:', error);
 }
