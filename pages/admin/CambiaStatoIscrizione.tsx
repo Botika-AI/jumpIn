@@ -36,13 +36,23 @@ export const CambiaStatoIscrizione: React.FC<{
 }> = ({ nomeStudente, nomeEvento, statoAttuale, postiEsauriti, onSalva, onClose }) => {
   const [scelto, setScelto] = useState<StatoIscrizione | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [errore, setErrore] = useState<string | null>(null);
 
+  // Gli errori "previsti" (es. posti esauriti) li mostra la pagina; qui solo gli imprevisti
+  // (es. connessione caduta), così la finestra non resta bloccata su "Salvataggio…".
   const salva = async () => {
     if (!scelto) return;
     setSalvando(true);
-    await onSalva(scelto);
-    setSalvando(false);
-    onClose();
+    setErrore(null);
+    try {
+      await onSalva(scelto);
+      onClose();
+    } catch (e) {
+      console.error('Cambia stato iscrizione:', e);
+      setErrore('Salvataggio non riuscito: controlla la connessione e riprova.');
+    } finally {
+      setSalvando(false);
+    }
   };
 
   return (
@@ -81,6 +91,10 @@ export const CambiaStatoIscrizione: React.FC<{
             );
           })}
         </div>
+
+        {errore && (
+          <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-3 py-2.5 mb-4">{errore}</p>
+        )}
 
         <div className="flex gap-3">
           <button onClick={salva} disabled={!scelto || salvando}
