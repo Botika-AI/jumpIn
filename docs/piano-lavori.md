@@ -42,9 +42,8 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 ## Prossimi passi, in ordine
 
 1. **Repository pubblico** (decisione dell'utente con Fattor Comune): verificare il piano Vercel, poi eventualmente rendere privato il repository.
-2. **Script di ripristino della Fase 1**: cancellare `supabase/sicurezza_fase1_ripristino.sql` e il blocco "RIPRISTINO" in fondo a `supabase/sicurezza_fase1_storage.sql` (chiedere conferma all'utente).
-3. **Blocco C — grafica delle iscrizioni** (da progettare INSIEME all'utente, vedi "Modifiche all'interfaccia"): posti esauriti, "Iscrizioni aperte fino al…/chiuse", Annulla e "Inquadra QR" solo quando servono, sezione Materiali nascosta ai non accettati, toast "Iscrizione Confermata!" della Home che in realtà è una richiesta in attesa, riaccettare un'iscrizione rifiutata. Emerse nelle prove del 09/12: pulsante "Partecipa" visibile anche a iscrizioni chiuse; avviso nella conferma di annullamento quando le iscrizioni sono chiuse (chi si disiscrive non può più rientrare); messaggi d'errore mostrati con la spunta verde.
-4. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`.
+2. **Blocco C — grafica delle iscrizioni** (da progettare INSIEME all'utente, vedi "Modifiche all'interfaccia"): posti esauriti, "Iscrizioni aperte fino al…/chiuse", Annulla e "Inquadra QR" solo quando servono, sezione Materiali nascosta ai non accettati, toast "Iscrizione Confermata!" della Home che in realtà è una richiesta in attesa, riaccettare un'iscrizione rifiutata. Emerse nelle prove del 09/12: pulsante "Partecipa" visibile anche a iscrizioni chiuse; avviso nella conferma di annullamento quando le iscrizioni sono chiuse (chi si disiscrive non può più rientrare); messaggi d'errore mostrati con la spunta verde.
+3. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`.
 
 ---
 
@@ -119,7 +118,7 @@ Usare la versione **estesa** (con permessi): categorie colonne, policy, funzioni
 
 ## Fase 1 — Sicurezza ✅ conclusa il 18/11/2026
 
-Script: `supabase/sicurezza_fase1.sql` (+ `_ripristino.sql`), `sicurezza_fase1_storage.sql` (ripristino in fondo al file), `sicurezza_fase1_password_aziende.sql` (irreversibile).
+Script: `supabase/sicurezza_fase1.sql`, `sicurezza_fase1_storage.sql` (script di ripristino cancellati il 10/12/2026), `sicurezza_fase1_password_aziende.sql` (irreversibile).
 
 | # | Problema | Correzione |
 |---|---|---|

@@ -2,7 +2,7 @@
 -- SICUREZZA — FASE 1 (problemi A, B, C)          preparato il 18/11/2026
 -- Eseguire PRIMA su Development, poi su Production.
 -- Tutto o niente: se un comando fallisce, nessuna modifica viene applicata.
--- Ripristino: sicurezza_fase1_ripristino.sql
+-- Ripristino: script cancellato il 10/12/2026 (Fase 1 stabile; recuperabile dalla storia di git)
 -- Non modifica né cancella dati: cambia solo permessi, regole e funzioni.
 -- =====================================================================
 

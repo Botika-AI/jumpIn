@@ -29,7 +29,7 @@ ORDER BY table_name, column_name;
 
 ## Modifiche recenti e in corso
 
-- **Fase 1 sicurezza** (`supabase/sicurezza_fase1*.sql`) applicata su Development e Production il 18/11/2026: vedi "Sicurezza RLS" sotto.
+- **Fase 1 sicurezza** (`supabase/sicurezza_fase1*.sql`) applicata su Development e Production il 18/11/2026: vedi "Sicurezza RLS" sotto. Gli script di ripristino sono stati cancellati il 10/12/2026 (riaprirebbero le falle e cancellerebbero le regole della Fase 2).
 - **Fase 2** (regole del glossario) in preparazione: stato in [piano-lavori.md](piano-lavori.md).
   - Voce 0 (`supabase/fase2_voce0_iscrizioni_storiche*.sql`, **solo Production**, solo dati, nessuna modifica di schema): iscrizioni accettate per i 12 studenti di "Start-up Weekend" (15–17/05/2026), che avevano solo scansioni. Applicata e verificata in Production il 19/11/2026 (su Development si ferma da sola, come previsto).
   - Voce 1 (`supabase/fase2_voce1_scansione_valida*.sql`, Development e Production): la policy `attendances_insert_own` accetta una Scansione solo con Iscrizione accettata, nei giorni dell'evento (ora italiana) e con `scanned_at = now()`. Applicata e verificata su Development (8/8 prove) e Production il 19/11/2026.
