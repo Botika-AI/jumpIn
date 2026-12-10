@@ -22,7 +22,7 @@ function spiegazione(stato: StatoIscrizione, attuale: StatoIscrizione): string {
   }
   return attuale === 'accettata'
     ? 'Torna da valutare e il posto si libera. Riceve la notifica "Iscrizione in attesa".'
-    : 'Torna da valutare. Riceve la notifica "Iscrizione di nuovo in valutazione".';
+    : 'Torna da valutare. Riceve la notifica "Iscrizione in attesa".';
 }
 
 export const CambiaStatoIscrizione: React.FC<{
