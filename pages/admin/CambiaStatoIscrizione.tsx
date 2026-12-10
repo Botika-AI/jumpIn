@@ -17,7 +17,7 @@ function spiegazione(stato: StatoIscrizione, attuale: StatoIscrizione): string {
   if (stato === 'accettata') return 'Lo studente partecipa. Riceve la notifica "Iscrizione accettata".';
   if (stato === 'rifiutata') {
     return attuale === 'accettata'
-      ? 'Lo studente non partecipa più e il posto si libera. Riceve la notifica "Iscrizione annullata".'
+      ? 'Lo studente non partecipa più e il posto si libera. Riceve la notifica "Iscrizione rifiutata".'
       : 'Lo studente non partecipa. Riceve la notifica "Iscrizione rifiutata".';
   }
   return attuale === 'accettata'
