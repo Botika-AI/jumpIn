@@ -516,7 +516,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   const [selectedEv, setSelectedEv]     = useState<Evento | null>(null);
   const [search, setSearch]             = useState('');
   const [confirmCancel, setConfirmCancel] = useState<Evento | null>(null);
-  const [toast, setToast]               = useState<string | null>(null);
+  const [toast, setToast]               = useState<{ msg: string; errore: boolean } | null>(null);
   const [scrolled, setScrolled]         = useState(false);
   const sentinelRef                     = useRef<HTMLDivElement>(null);
   const openedFromExternal              = useRef(false);
@@ -557,7 +557,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     return () => document.removeEventListener('scroll', handleScroll, { capture: true } as EventListenerOptions);
   }, []);
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
+  const showToast = (msg: string, errore = false) => { setToast({ msg, errore }); setTimeout(() => setToast(null), 3500); };
 
   const openDetail = (ev: Evento) => { setSelectedEv(ev); onDetailChange?.(true); };
   const closeDetail = () => {
@@ -571,13 +571,13 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
 
   const handleEnroll = async (ev: Evento) => {
     if (ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti) {
-      showToast('Posti esauriti per questo evento');
+      showToast('Posti esauriti per questo evento', true);
       return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const errore = await richiediIscrizione(ev.id, user.id);
-    if (errore) { showToast(errore); return; }
+    if (errore) { showToast(errore, true); return; }
     setIscrizioni(prev => [...prev, { event_id: ev.id, stato: 'in_attesa' }]);
     showToast('La tua richiesta di partecipazione è stata inviata');
   };
@@ -588,7 +588,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     const errore = await annullaIscrizione(ev.id, user.id);
     setConfirmCancel(null);
     if (errore) {
-      showToast(errore);
+      showToast(errore, true);
       // L'Iscrizione può essere cambiata nel frattempo (es. rifiutata dall'admin):
       // si rilegge lo stato vero invece di aspettare l'aggiornamento in tempo reale.
       ricaricaIscrizioni(user.id);
@@ -618,9 +618,11 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   return (
     <div className="min-h-full">
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border border-gray-100 p-4 flex items-center gap-3 animate-in slide-in-from-top-2 duration-300">
-          <CheckCircle2 size={16} className="text-green-500 shrink-0" />
-          <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">{toast}</p>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border p-4 flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${toast.errore ? 'border-red-100' : 'border-gray-100'}`}>
+          {toast.errore
+            ? <AlertTriangle size={16} className="text-red-500 shrink-0" />
+            : <CheckCircle2 size={16} className="text-green-500 shrink-0" />}
+          <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">{toast.msg}</p>
           <button onClick={() => setToast(null)} className="text-gray-300 hover:text-gray-500 shrink-0"><X size={14} /></button>
         </div>
       )}
