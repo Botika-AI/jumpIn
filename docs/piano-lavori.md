@@ -168,7 +168,7 @@ Dati di Production rilevanti (18/11/2026): 4 eventi, 0 iscrizioni, 54 scansioni,
 - ✅ (19/11) Sezione admin "Candidature" → "Iscrizioni e candidature"; per gli eventi "iscrizioni", per le offerte di lavoro resta "candidature" (Q2)
 - ✅ (19/11) Tolti "Link a form esterna" e riquadro quiz/survey dagli eventi; "Partecipa" crea sempre l'Iscrizione (Q13). Il form esterno delle offerte di lavoro resta
 - ✅ (19/11) Tolta la scelta della "visibilità" degli eventi (Q23)
-- ✅ (19/11) Pulsante "Rimuovi" sulle iscrizioni accettate → `rifiutata` con notifica "Iscrizione annullata" (Q14). Un'iscrizione rifiutata non si può riaccettare dall'interfaccia (solo via SQL)
+- ✅ (19/11) Pulsante "Rimuovi" sulle iscrizioni accettate → `rifiutata` (Q14). Dal 10/12 sostituito da "Cambia stato" (accettate e rifiutate: si può anche riaccettare o rimettere in attesa); notifiche "è passata da X a Y" quando l'admin cambia una decisione già presa
 - ✅ (19/11) Tolto il campo password delle aziende da `AggiungiAzienda` e `AziendaModal` (Q29)
 
 ## Decisioni del grilling (riferimento rapido)
