@@ -61,7 +61,7 @@ export async function annullaIscrizione(eventId: string, userId: string): Promis
  *   → rifiutata da accettata         "Iscrizione annullata" (rimozione, Q14)
  *   → rifiutata da in attesa         "Iscrizione rifiutata"
  *   → in attesa da accettata         "Iscrizione in attesa" (perde il posto confermato)
- *   → in attesa da rifiutata         nessuna notifica
+ *   → in attesa da rifiutata         "Iscrizione di nuovo in valutazione"
  */
 export async function notificaEsitoIscrizione(
   userId: string,
@@ -79,7 +79,9 @@ export async function notificaEsitoIscrizione(
       ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
       : ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
   } else if (statoPrecedente === 'accettata') {
-    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è tornata in attesa di conferma.`];
+    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è tornata in attesa di conferma dall'admin.`];
+  } else {
+    testo = ['Iscrizione di nuovo in valutazione', `La tua iscrizione a "${nomeEvento}" è di nuovo in attesa di conferma: l'admin la valuterà nuovamente.`];
   }
   if (!testo) return;
   const { error } = await supabase.from('notifiche').insert({
