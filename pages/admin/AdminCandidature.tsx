@@ -264,6 +264,7 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
           nomeStudente={[cambiaStato.profiles?.first_name, cambiaStato.profiles?.last_name].filter(Boolean).join(' ') || cambiaStato.profiles?.email || 'Studente'}
           nomeEvento={nomeEntita}
           statoAttuale={cambiaStato.stato}
+          postiEsauriti={isFull}
           onSalva={nuovo => applicaStato([cambiaStato], nuovo)}
           onClose={() => setCambiaStato(null)}
         />

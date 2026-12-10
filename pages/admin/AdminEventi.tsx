@@ -283,7 +283,7 @@ const QrModal: React.FC<{
 const EventiList: React.FC<{
   onCrea: () => void;
   onModifica: (id: string) => void;
-  onIscrizioni: (id: string, name: string, eventDate: string, eventEnd: string | null) => void;
+  onIscrizioni: (id: string, name: string, eventDate: string, eventEnd: string | null, maxPartecipanti: number | null) => void;
 }> = ({ onCrea, onModifica, onIscrizioni }) => {
   const [eventi, setEventi]           = useState<Evento[]>([]);
   const [loading, setLoading]         = useState(true);
@@ -402,7 +402,7 @@ const EventiList: React.FC<{
                   })()}
                 </td>
                 <td className="px-6 py-3">
-                  <button onClick={() => onIscrizioni(ev.id, ev.name, ev.event_date, ev.event_end)}
+                  <button onClick={() => onIscrizioni(ev.id, ev.name, ev.event_date, ev.event_end, ev.max_partecipanti)}
                     className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-orange-500 transition-colors group">
                     <Users size={13} className="text-gray-400 group-hover:text-orange-400 shrink-0" />
                     {ev.iscrizioni_count ?? 0} iscrizioni
@@ -1078,8 +1078,9 @@ const IscrizioniView: React.FC<{
   nomeEvento: string;
   eventDate: string;
   eventEnd: string | null;
+  maxPartecipanti: number | null;
   onBack: () => void;
-}> = ({ eventId, nomeEvento, eventDate, eventEnd, onBack }) => {
+}> = ({ eventId, nomeEvento, eventDate, eventEnd, maxPartecipanti, onBack }) => {
   // Data locale (non UTC): .toISOString() sposterebbe la data di un giorno
   // nei fusi orari avanti su UTC (es. l'Italia in ora legale)
   const toLocalISODate = (d: Date) =>
@@ -1129,6 +1130,7 @@ const IscrizioniView: React.FC<{
   const inAttesa  = iscrizioni.filter(c => c.stato === 'in_attesa').length;
   const accettate = iscrizioni.filter(c => c.stato === 'accettata').length;
   const rifiutate = iscrizioni.filter(c => c.stato === 'rifiutata').length;
+  const postiEsauriti = maxPartecipanti != null && accettate >= maxPartecipanti;
 
   // Il DB rifiuta le accettazioni oltre i Posti: lista e notifiche solo per le righe salvate.
   const applicaStato = async (targets: Iscrizione[], stato: IscrizioneStato) => {
@@ -1257,6 +1259,7 @@ const IscrizioniView: React.FC<{
           nomeStudente={[cambiaStato.profiles?.first_name, cambiaStato.profiles?.last_name].filter(Boolean).join(' ') || cambiaStato.profiles?.email || 'Studente'}
           nomeEvento={nomeEvento}
           statoAttuale={cambiaStato.stato}
+          postiEsauriti={postiEsauriti}
           onSalva={nuovo => applicaStato([cambiaStato], nuovo)}
           onClose={() => setCambiaStato(null)}
         />
@@ -1352,9 +1355,10 @@ const IscrizioniView: React.FC<{
                       <div className="flex items-center gap-2">
                         {c.stato === 'in_attesa' ? (
                           <>
-                            <button onClick={() => applicaStato([c], 'accettata')}
-                              className="w-7 h-7 rounded-lg bg-green-50 flex items-center justify-center hover:bg-green-100 transition-colors" title="Accetta">
-                              <Check size={14} className="text-green-600" />
+                            <button onClick={() => applicaStato([c], 'accettata')} disabled={postiEsauriti}
+                              className="w-7 h-7 rounded-lg bg-green-50 text-green-600 flex items-center justify-center hover:bg-green-100 disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors"
+                              title={postiEsauriti ? 'Posti esauriti' : 'Accetta'}>
+                              <Check size={14} />
                             </button>
                             <button onClick={() => applicaStato([c], 'rifiutata')}
                               className="w-7 h-7 rounded-lg bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors" title="Rifiuta">
@@ -1474,7 +1478,7 @@ const IscrizioniView: React.FC<{
 export const AdminEventi: React.FC = () => {
   const [view, setView]                     = useState<'list' | 'form' | 'iscrizioni'>('list');
   const [editId, setEditId]                 = useState<string | null>(null);
-  const [iscrizioniInfo, setIscrizioniInfo] = useState<{ id: string; name: string; eventDate: string; eventEnd: string | null } | null>(null);
+  const [iscrizioniInfo, setIscrizioniInfo] = useState<{ id: string; name: string; eventDate: string; eventEnd: string | null; maxPartecipanti: number | null } | null>(null);
 
   if (view === 'form') {
     return <EventoForm editId={editId} onBack={() => setView('list')} onSaved={() => setView('list')} onDelete={() => setView('list')} />;
@@ -1486,6 +1490,7 @@ export const AdminEventi: React.FC = () => {
         nomeEvento={iscrizioniInfo.name}
         eventDate={iscrizioniInfo.eventDate}
         eventEnd={iscrizioniInfo.eventEnd}
+        maxPartecipanti={iscrizioniInfo.maxPartecipanti}
         onBack={() => setView('list')}
       />
     );
@@ -1494,7 +1499,7 @@ export const AdminEventi: React.FC = () => {
     <EventiList
       onCrea={() => { setEditId(null); setView('form'); }}
       onModifica={id => { setEditId(id); setView('form'); }}
-      onIscrizioni={(id, name, eventDate, eventEnd) => { setIscrizioniInfo({ id, name, eventDate, eventEnd }); setView('iscrizioni'); }}
+      onIscrizioni={(id, name, eventDate, eventEnd, maxPartecipanti) => { setIscrizioniInfo({ id, name, eventDate, eventEnd, maxPartecipanti }); setView('iscrizioni'); }}
     />
   );
 };

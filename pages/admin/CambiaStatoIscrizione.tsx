@@ -29,9 +29,11 @@ export const CambiaStatoIscrizione: React.FC<{
   nomeStudente: string;
   nomeEvento: string;
   statoAttuale: StatoIscrizione;
+  /** Evento pieno: "Accettata" non è selezionabile (il DB rifiuterebbe comunque). */
+  postiEsauriti: boolean;
   onSalva: (nuovo: StatoIscrizione) => Promise<void>;
   onClose: () => void;
-}> = ({ nomeStudente, nomeEvento, statoAttuale, onSalva, onClose }) => {
+}> = ({ nomeStudente, nomeEvento, statoAttuale, postiEsauriti, onSalva, onClose }) => {
   const [scelto, setScelto] = useState<StatoIscrizione | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -55,11 +57,13 @@ export const CambiaStatoIscrizione: React.FC<{
         <div className="space-y-2 mb-5">
           {OPZIONI.map(o => {
             const attuale = o.stato === statoAttuale;
+            const pieno = o.stato === 'accettata' && postiEsauriti && !attuale;
+            const bloccato = attuale || pieno;
             const selezionato = o.stato === scelto;
             return (
-              <button key={o.stato} type="button" disabled={attuale} onClick={() => setScelto(o.stato)}
+              <button key={o.stato} type="button" disabled={bloccato} onClick={() => setScelto(o.stato)}
                 className={`w-full text-left p-4 rounded-2xl border-2 flex items-start gap-3 transition-colors ${
-                  attuale ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
+                  bloccato ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
                   : selezionato ? 'border-[#F0813C] bg-orange-50'
                   : 'border-gray-200 hover:border-gray-300'}`}>
                 <span className={`w-3 h-3 rounded-full mt-1 shrink-0 ${o.colore}`} />
@@ -68,7 +72,9 @@ export const CambiaStatoIscrizione: React.FC<{
                     {o.titolo}{attuale && <span className="font-normal text-gray-400"> (stato attuale)</span>}
                   </span>
                   <span className="block text-xs text-gray-500 mt-0.5">
-                    {attuale ? 'Stato attuale dell\'iscrizione.' : spiegazione(o.stato, statoAttuale)}
+                    {attuale ? 'Stato attuale dell\'iscrizione.'
+                      : pieno ? 'Posti esauriti: per accettarlo libera prima un posto.'
+                      : spiegazione(o.stato, statoAttuale)}
                   </span>
                 </span>
               </button>
