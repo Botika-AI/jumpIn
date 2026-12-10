@@ -177,7 +177,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
           const isAttesa    = isc?.stato === 'in_attesa';
           const isRifiutata = isc?.stato === 'rifiutata';
           const isIscritto  = isAccettata || isAttesa;
-          const nonConcluso = statoEvento(ev) !== 'concluso';
+          const concluso = statoEvento(ev) === 'concluso';
           const statoIsc = statoIscrizioni(ev);
           const isFull = ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti;
           return (
@@ -222,13 +222,13 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                 </div>
                 {isRifiutata ? (
                   <span className="text-xs font-bold text-red-500 shrink-0">Rifiutato</span>
-                ) : isAccettata && !nonConcluso ? (
+                ) : isAccettata && concluso ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Concluso</span>
                 ) : isIscritto ? (
                   <span className="text-xs font-bold text-green-600 shrink-0">
                     {isAccettata ? 'Iscritto ✓' : 'In attesa…'}
                   </span>
-                ) : !nonConcluso ? (
+                ) : concluso ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Concluso</span>
                 ) : !statoIsc.aperte ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Iscrizioni chiuse</span>

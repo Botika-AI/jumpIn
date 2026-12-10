@@ -37,8 +37,6 @@ export function statoEvento(ev: { event_date: string; event_end?: string | null 
  */
 export function statoIscrizioni(ev: { event_date: string; scadenza_candidature?: string | null }): {
   aperte: boolean;
-  /** Ultimo giorno in cui ci si può iscrivere, "AAAA-MM-GG". */
-  ultimoGiorno: string;
   /** Testo per lo studente: "Iscrizioni aperte fino al 9 dic" / "Iscrizioni chiuse". */
   etichetta: string;
 } {
@@ -49,12 +47,10 @@ export function statoIscrizioni(ev: { event_date: string; scadenza_candidature?:
 
   const [a, m, g] = limite.split('-').map(Number);
   const giornoPrima = new Date(Date.UTC(a, m - 1, g - 1));
-  const ultimoGiorno = giornoPrima.toISOString().slice(0, 10);
   const breve = giornoPrima.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   return {
     aperte,
-    ultimoGiorno,
     etichetta: aperte ? `Iscrizioni aperte fino al ${breve}` : 'Iscrizioni chiuse',
   };
 }
