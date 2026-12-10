@@ -79,7 +79,7 @@ export async function notificaEsitoIscrizione(
       ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
       : ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
   } else if (statoPrecedente === 'accettata') {
-    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è tornata in attesa di conferma dall'admin.`];
+    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è passata da accettata a in attesa di conferma.`];
   } else {
     testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è passata da rifiutata a in attesa di conferma.`];
   }
