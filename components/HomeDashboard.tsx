@@ -327,7 +327,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border border-gray-100 p-4 flex items-start gap-3 animate-in slide-in-from-top-2 duration-300">
           <Info size={18} className="text-teal-500 shrink-0 mt-0.5" />
           <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">
-            Iscrizione Confermata! Potrai trovare l'evento nella sezione{' '}
+            <span className="font-bold">Richiesta inviata!</span> Riceverai una notifica quando verrà accettata. Puoi seguirla nella sezione{' '}
             <button
               onClick={() => { setToast(null); onNavigate('eventi'); }}
               className="text-orange-500 font-bold underline underline-offset-2"
