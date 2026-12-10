@@ -4,7 +4,7 @@ import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, Book
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
 import { caricaMateriali } from '../lib/materiali';
-import { statoIscrizioni } from '../lib/date';
+import { statoEvento, statoIscrizioni } from '../lib/date';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
 
 interface Evento {
@@ -450,7 +450,8 @@ const EventoDetail: React.FC<{
         {/* Divisore + Bottoni fissi */}
         <div className="border-t border-gray-100 px-4 py-4 flex items-center gap-3">
           {isIscritto ? (
-            isConcluso ? (
+            // Si annulla solo fino al giorno prima dell'inizio (regola del DB, ora italiana).
+            statoEvento(ev) !== 'futuro' ? (
               <button onClick={onBack}
                 className="ml-auto text-sm font-bold text-gray-400 active:text-gray-600 transition-colors">
                 Indietro
