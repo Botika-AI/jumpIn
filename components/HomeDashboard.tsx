@@ -3,7 +3,7 @@ import { CalendarDays, MapPin, Users, X, Info, Globe, Sparkles, Clock } from 'lu
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione } from '../lib/iscrizioni';
-import { statoEvento, statoIscrizioni } from '../lib/date';
+import { oggiInItalia, statoEvento, statoIscrizioni } from '../lib/date';
 
 interface Evento {
   id: string;
@@ -111,7 +111,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
         setEvidenzaEventi(evs as Evento[]);
       });
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = oggiInItalia();
     supabase.from('events').select('id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature')
       .eq('stato', 'pubblicato').gte('event_date', today)
       .order('event_date', { ascending: true }).limit(2)

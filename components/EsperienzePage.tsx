@@ -82,8 +82,7 @@ const EventoCard: React.FC<{
   const isRifiutata = iscrizione?.stato === 'rifiutata';
   const isIscritto  = isAttesa || isAccettata;
 
-  const today = new Date().toISOString().split('T')[0];
-  const isConcluso = (ev.event_end || ev.event_date) < today;
+  const isConcluso = statoEvento(ev) === 'concluso';
   const isFull = ev.max_partecipanti != null && accettati >= ev.max_partecipanti;
 
   const badgeLabel = isAccettata ? 'Confermato' : isAttesa ? 'In attesa' : isRifiutata ? 'Rifiutato' : null;
@@ -207,8 +206,7 @@ const EventoDetail: React.FC<{
   // registrato almeno un ingresso e un'uscita, oppure se assegnato manualmente dall'admin
   useEffect(() => {
     if (!certificato || !currentUserId) { setHaPartecipato(null); return; }
-    const today = new Date().toISOString().split('T')[0];
-    const concluso = (ev.event_end || ev.event_date) < today;
+    const concluso = statoEvento(ev) === 'concluso';
     Promise.all([
       supabase.from('attendances').select('type').eq('event_id', ev.id).eq('user_id', currentUserId),
       supabase.from('certificati_assegnazioni').select('id', { count: 'exact', head: true })
@@ -242,8 +240,7 @@ const EventoDetail: React.FC<{
   const gradient  = gradientForId(ev.id);
   const isRifiutata = iscrizione?.stato === 'rifiutata';
   const isIscritto = !!iscrizione && iscrizione.stato !== 'rifiutata';
-  const today = new Date().toISOString().split('T')[0];
-  const isConcluso = (ev.event_end || ev.event_date) < today;
+  const isConcluso = statoEvento(ev) === 'concluso';
   const isFull = ev.max_partecipanti != null && accettati >= ev.max_partecipanti;
 
   const TABS: { key: 'dettagli' | 'materiali'; label: string }[] = [
