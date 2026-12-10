@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CoverImage } from './CoverImage';
-import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe, Clock } from 'lucide-react';
+import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe, Clock, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
 import { caricaMateriali } from '../lib/materiali';
@@ -705,6 +705,12 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
               <button onClick={() => setConfirmCancel(null)} className="text-gray-400 hover:text-gray-600 shrink-0"><X size={18} /></button>
             </div>
             <p className="text-sm text-gray-600 mb-4 leading-relaxed">Vuoi cancellare la tua iscrizione a "{confirmCancel.name}"?</p>
+            {!statoIscrizioni(confirmCancel).aperte && (
+              <p className="flex items-start gap-2 text-sm text-red-600 bg-red-50 rounded-2xl px-3 py-2.5 mb-4 leading-relaxed">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                <span>Le iscrizioni a questo evento sono chiuse: se annulli non potrai iscriverti di nuovo.</span>
+              </p>
+            )}
             <div className="flex gap-3">
               <button onClick={() => handleCancel(confirmCancel)} className="flex-1 py-3.5 rounded-2xl bg-red-500 text-white font-bold text-sm">Conferma</button>
               <button onClick={() => setConfirmCancel(null)} className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-600">Annulla</button>
