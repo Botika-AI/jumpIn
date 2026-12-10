@@ -71,23 +71,25 @@ export async function notificaEsitoIscrizione(
   eventId: string,
 ): Promise<void> {
   if (stato === statoPrecedente) return;
-  let testo: [string, string] | null = null;
-  if (stato === 'accettata') {
-    testo = ['Iscrizione accettata', `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`];
-  } else if (stato === 'rifiutata') {
-    testo = statoPrecedente === 'accettata'
-      ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
-      : ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
-  } else if (statoPrecedente === 'accettata') {
-    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è passata da accettata a in attesa di conferma.`];
-  } else {
-    testo = ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è passata da rifiutata a in attesa di conferma.`];
-  }
-  if (!testo) return;
+  const [titolo, corpo] = testoNotifica(stato, statoPrecedente, nomeEvento);
   const { error } = await supabase.from('notifiche').insert({
-    user_id: userId, tipo: 'evento', titolo: testo[0], corpo: testo[1], riferimento_id: eventId,
+    user_id: userId, tipo: 'evento', titolo, corpo, riferimento_id: eventId,
   });
   if (error) console.error('Notifica error:', error);
+}
+
+/** Titolo e testo della notifica per un cambio di stato (stato !== statoPrecedente). */
+function testoNotifica(stato: StatoIscrizione, statoPrecedente: StatoIscrizione, nomeEvento: string): [string, string] {
+  if (stato === 'accettata') {
+    return ['Iscrizione accettata', `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`];
+  }
+  if (stato === 'rifiutata') {
+    return statoPrecedente === 'accettata'
+      ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
+      : ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
+  }
+  const da = statoPrecedente === 'accettata' ? 'accettata' : 'rifiutata';
+  return ['Iscrizione in attesa', `La tua iscrizione a "${nomeEvento}" è passata da ${da} a in attesa di conferma.`];
 }
 
 /**
