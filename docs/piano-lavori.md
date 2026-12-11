@@ -19,13 +19,13 @@ Migliorare l'applicazione con una revisione completa del codice, usando le skill
 
 Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-code-quality-review` si avviano **solo** se l'utente scrive il comando.
 
-## Stato al 09/12/2026 — da qui si riparte
+## Stato all'11/12/2026 — da qui si riparte
 
-- **Online** ✅: merge di `refactor/review-architettura` su `main` il 09/12/2026 (`03bca28`), pubblicato su Vercel e provato in Production (posti contati giusti, es. Gioco Zero 1/36). Il branch resta per i lavori successivi.
-- **Database** (Dev e Prod allineati): Fase 1 ✅; Fase 2 ✅ voci 0, 1, 4–9, 5-bis, 10a, **10b** (applicata su Dev e Prod il 09/12); ⏸ voci 2–3 (badge automatico rinviato). Bug DB ✅.
-- **Code review e security review** (09/12) ✅: corretti i punti 1–6 e 10 della code review; security review senza vulnerabilità. Restano 7–9 (pulizie: `applicaStato`/`rimuovi` duplicati in `AdminEventi` e `AdminCandidature`, "Accetta tutte" con una richiesta per riga, codice morto del badge automatico) → revisione dell'architettura.
-- ⚠️ **Repository GitHub pubblico**: `supabase/fase2_voce0_iscrizioni_storiche.sql` contiene le email di 12 studenti (ora anche su `main`). L'utente valuterà con Fattor Comune se renderlo privato; prima va verificato il piano Vercel (con Hobby un repository privato di un'organizzazione potrebbe non pubblicarsi più).
-- Lezione del 09/12: alcune query sono state eseguite per errore in Production invece che in Development (voce 5-bis e 10b, poi ripristinata). Indicare sempre in grassetto il progetto su cui eseguire ogni query.
+- **Online** ✅: secondo merge su `main` l'11/12/2026 (`defb57f`), pubblicato su Vercel: blocco C (grafica delle iscrizioni), "Cambia stato" nell'admin, correzioni della code review del 10/12. Primo merge il 09/12 (`03bca28`).
+- **Database** (Dev e Prod allineati): Fase 1 ✅ (script di ripristino cancellati il 10/12); Fase 2 ✅ voci 0, 1, 4–9, 5-bis, 10a, 10b; ⏸ voci 2–3 (badge automatico rinviato). Nessuna modifica al DB dal 09/12.
+- **Rinviati alla revisione dell'architettura**: punti 7–9 della code review del 09/12 e punti 4 e 7 di quella del 10/12 (schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`, salvataggio condizionato dello stato).
+- ⚠️ **Repository GitHub pubblico**: `supabase/fase2_voce0_iscrizioni_storiche.sql` contiene le email di 12 studenti (anche su `main`). L'utente valuterà con Fattor Comune se renderlo privato; prima va verificato il piano Vercel (con Hobby un repository privato di un'organizzazione potrebbe non pubblicarsi più).
+- Lezione del 09/12: alcune query sono state eseguite per errore in Production invece che in Development. Indicare sempre in grassetto il progetto su cui eseguire ogni query.
 
 ---
 
@@ -42,7 +42,7 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 ## Prossimi passi, in ordine
 
 1. **Repository pubblico** (decisione dell'utente con Fattor Comune): verificare il piano Vercel, poi eventualmente rendere privato il repository.
-2. ✅ **Blocco C — grafica delle iscrizioni** (10/12/2026, sul branch, provato su Development): posti esauriti (c'era già); "Iscrizioni aperte fino al…" / "Iscrizioni chiuse" con la regola del DB (`statoIscrizioni` in `lib/date.ts`); "Cancella Iscrizione" solo fino al giorno prima dell'inizio; avviso nella conferma di annullamento a iscrizioni chiuse; messaggi della scheda Materiali per stato dell'iscrizione (`MaterialiVuoti`); "Richiesta inviata" nella Home; errori con icona rossa in Esperienze; admin: ✓/✗ per le iscrizioni in attesa e "Cambia stato" (`CambiaStatoIscrizione`) per accettate e rifiutate, con notifiche secondo lo stato precedente. Decisione: il pulsante "Inquadra QR" resta sempre visibile (la scansione fuori dai giorni dell'evento è rifiutata con messaggio). **Da pubblicare con un merge su `main`.**
+2. ✅ **Blocco C — grafica delle iscrizioni** (10/12/2026, provato su Development, online dall'11/12): posti esauriti (c'era già); "Iscrizioni aperte fino al…" / "Iscrizioni chiuse" con la regola del DB (`statoIscrizioni` in `lib/date.ts`); "Cancella Iscrizione" solo fino al giorno prima dell'inizio; avviso nella conferma di annullamento a iscrizioni chiuse; messaggi della scheda Materiali per stato dell'iscrizione (`MaterialiVuoti`); "Richiesta inviata" nella Home; errori con icona rossa in Esperienze; admin: ✓/✗ per le iscrizioni in attesa e "Cambia stato" (`CambiaStatoIscrizione`) per accettate e rifiutate, con notifiche secondo lo stato precedente. Decisione: il pulsante "Inquadra QR" resta sempre visibile (la scansione fuori dai giorni dell'evento è rifiutata con messaggio).
 3. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`. Insieme all'unificazione: salvataggio condizionato dello stato delle iscrizioni ("cambia solo se è ancora quello che vedevo"), per evitare notifiche doppie o sbagliate quando due admin modificano la stessa iscrizione (code review del 10/12, punto 4, rinviato).
 
 ---
