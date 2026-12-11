@@ -8,39 +8,44 @@
 --
 -- Decisioni (19/11/2026):
 --   - "Jumper next level" era una prova con account interni: escluso.
---   - Esclusi yuri.mondaini@fattorcomune.com (personale) e
---     gazzosidaniele@gmail.com (account di prova).
+--   - Esclusi un account del personale e un account di prova.
 --   - Inclusi i 12 studenti che hanno scansionato, anche chi ha solo
 --     uscite: l'iscrizione dice che era ammesso, la Partecipazione
 --     completata dipende sempre dalle scansioni.
 --
 -- Sicurezza dello script:
 --   - Tutto o niente (BEGIN/COMMIT).
---   - Si ferma se l'evento non esiste, se un id non corrisponde
---     all'email attesa o se esiste già un'iscrizione per questi studenti.
+--   - Si ferma se l'evento non esiste, se un id non corrisponde a un
+--     profilo o se esiste già un'iscrizione per questi studenti.
 --     Eseguito su Development si ferma da solo (gli studenti non ci sono).
 --   - Nessun trigger su iscrizioni_eventi: non parte nessuna notifica.
 --
 -- Ripristino: fase2_voce0_iscrizioni_storiche_ripristino.sql
+--
+-- Nota (11/12/2026): applicato in Production il 19/11/2026. Le email
+-- degli studenti sono state tolte dal file (dati personali di minorenni
+-- in un repository pubblico); restano solo gli id dei profili. Il
+-- controllo id+email dello script originale è diventato un controllo
+-- sui soli id.
 -- ============================================================
 
 BEGIN;
 
-CREATE TEMP TABLE voce0_studenti (user_id uuid PRIMARY KEY, email text NOT NULL) ON COMMIT DROP;
+CREATE TEMP TABLE voce0_studenti (user_id uuid PRIMARY KEY) ON COMMIT DROP;
 
-INSERT INTO voce0_studenti (user_id, email) VALUES
-  ('b4e477e0-5b61-4403-83cf-7c5547f3d27f', 'ionututa545@gmail.com'),
-  ('f745263c-55ed-4470-ad72-7a8581afbd00', 'simogessa7@gmail.com'),
-  ('73926321-fc36-4599-afb5-19dac29c81e6', 'ionela.eremetchi08@gmail.com'),
-  ('3d362799-8174-45b1-b7e6-d5770b33a548', 'vittoria.cartelli@gmail.com'),
-  ('7cfb59d3-2fe6-423e-b8a5-55984b5d346a', 'halilizaim@gmail.com'),
-  ('83609b22-40be-4f2c-b09a-8c1224ebd8d1', 'fabbrim656@gmail.com'),
-  ('4ab8905c-90a3-4c07-a930-9960e811f863', 'caterinapartisani@gmail.com'),
-  ('6067209a-6243-4ca7-808f-a77dd705a589', 'angeliniviola07@gmail.com'),
-  ('64560abe-c96d-42e8-a118-b547a419e960', 'nikolasraimondi@icloud.com'),
-  ('0beb0afe-19a9-4171-9ec7-2c854c49df44', 'andreabruschi2008@gmail.com'),
-  ('510c64b9-fe0d-4e33-b37f-de4f639ceea5', 'lucaranucin@gmail.com'),
-  ('b89733f2-2c91-4bf5-9a50-ca2ffa62a2f2', 'fraveneruz@gmail.com');
+INSERT INTO voce0_studenti (user_id) VALUES
+  ('b4e477e0-5b61-4403-83cf-7c5547f3d27f'),
+  ('f745263c-55ed-4470-ad72-7a8581afbd00'),
+  ('73926321-fc36-4599-afb5-19dac29c81e6'),
+  ('3d362799-8174-45b1-b7e6-d5770b33a548'),
+  ('7cfb59d3-2fe6-423e-b8a5-55984b5d346a'),
+  ('83609b22-40be-4f2c-b09a-8c1224ebd8d1'),
+  ('4ab8905c-90a3-4c07-a930-9960e811f863'),
+  ('6067209a-6243-4ca7-808f-a77dd705a589'),
+  ('64560abe-c96d-42e8-a118-b547a419e960'),
+  ('0beb0afe-19a9-4171-9ec7-2c854c49df44'),
+  ('510c64b9-fe0d-4e33-b37f-de4f639ceea5'),
+  ('b89733f2-2c91-4bf5-9a50-ca2ffa62a2f2');
 
 DO $$
 DECLARE
@@ -54,9 +59,9 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO n_profili
-  FROM voce0_studenti s JOIN public.profiles p ON p.id = s.user_id AND p.email = s.email;
+  FROM voce0_studenti s JOIN public.profiles p ON p.id = s.user_id;
   IF n_profili <> 12 THEN
-    RAISE EXCEPTION 'Profili trovati con id ed email attesi: % su 12. Fermato.', n_profili;
+    RAISE EXCEPTION 'Profili trovati con gli id attesi: % su 12. Fermato.', n_profili;
   END IF;
 
   SELECT count(DISTINCT a.user_id) INTO n_scansioni
