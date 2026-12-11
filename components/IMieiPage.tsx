@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { caricaMateriali } from '../lib/materiali';
+import { MaterialiVuoti } from './MaterialiVuoti';
 import { statoEvento } from '../lib/date';
 import { UserProfile } from '../types';
 import QrScanner from './QRScanner';
@@ -471,15 +472,7 @@ const DetailView: React.FC<{
               ))}
 
               {haPartecipato !== true && materiali.length === 0 && (certificato === null || haPartecipato === false) && (
-                <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
-                    <BookOpen size={22} className="text-gray-300" />
-                  </div>
-                  <p className="font-bold font-montserrat text-gray-700 text-sm">Nessun materiale disponibile</p>
-                  <p className="text-xs text-gray-400 max-w-[200px] leading-relaxed">
-                    I materiali saranno caricati qualche giorno prima dell'evento.
-                  </p>
-                </div>
+                <MaterialiVuoti stato={ev.statoIscrizione} />
               )}
             </div>
           )}

@@ -38,15 +38,3 @@ SELECT policyname, cmd, roles
 FROM pg_policies
 WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname LIKE 'badge-icon%'
 ORDER BY policyname;
-
--- ---------------------------------------------------------------------
--- RIPRISTINO (eseguire solo se serve tornare indietro):
--- BEGIN;
--- DROP POLICY IF EXISTS "badge-icon lettura"             ON storage.objects;
--- DROP POLICY IF EXISTS "badge-icon caricamento admin"   ON storage.objects;
--- DROP POLICY IF EXISTS "badge-icon modifica admin"      ON storage.objects;
--- DROP POLICY IF EXISTS "badge-icon cancellazione admin" ON storage.objects;
--- CREATE POLICY "badge-icon all" ON storage.objects FOR ALL TO public
---   USING (bucket_id = 'badge-icon') WITH CHECK (bucket_id = 'badge-icon');
--- COMMIT;
--- ---------------------------------------------------------------------

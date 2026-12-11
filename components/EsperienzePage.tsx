@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CoverImage } from './CoverImage';
-import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe } from 'lucide-react';
+import { Search, CalendarDays, MapPin, Users, ChevronLeft, CheckCircle2, X, BookOpen, SlidersHorizontal, ScrollText, Download, Globe, Clock, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione, annullaIscrizione } from '../lib/iscrizioni';
 import { caricaMateriali } from '../lib/materiali';
+import { MaterialiVuoti } from './MaterialiVuoti';
+import { statoEvento, statoIscrizioni } from '../lib/date';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
 
 interface Evento {
@@ -21,6 +23,7 @@ interface Evento {
   cosa_impari: string[];
   requisiti: string | null;
   max_partecipanti: number | null;
+  scadenza_candidature: string | null;
 }
 
 interface Iscrizione {
@@ -79,8 +82,8 @@ const EventoCard: React.FC<{
   const isRifiutata = iscrizione?.stato === 'rifiutata';
   const isIscritto  = isAttesa || isAccettata;
 
-  const today = new Date().toISOString().split('T')[0];
-  const isConcluso = (ev.event_end || ev.event_date) < today;
+  const isConcluso = statoEvento(ev) === 'concluso';
+  const statoIsc = statoIscrizioni(ev);
   const isFull = ev.max_partecipanti != null && accettati >= ev.max_partecipanti;
 
   const badgeLabel = isAccettata ? 'Confermato' : isAttesa ? 'In attesa' : isRifiutata ? 'Rifiutato' : null;
@@ -121,6 +124,11 @@ const EventoCard: React.FC<{
         )}
         {ev.max_partecipanti && <span className="flex items-center gap-1"><Users size={12} />{accettati}/{ev.max_partecipanti}</span>}
       </div>
+      {statoIsc.aperte && (
+        <p className="flex items-center gap-1 text-xs text-gray-400 font-medium -mt-2.5 mb-4">
+          <Clock size={12} />{statoIsc.etichetta}
+        </p>
+      )}
 
       {/* Bottoni */}
       <div className="flex items-center gap-2">
@@ -134,6 +142,8 @@ const EventoCard: React.FC<{
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">In attesa di conferma</span>
         ) : isConcluso ? (
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Concluso</span>
+        ) : !statoIsc.aperte ? (
+          <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Iscrizioni chiuse</span>
         ) : isFull ? (
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Posti esauriti</span>
         ) : (
@@ -197,8 +207,7 @@ const EventoDetail: React.FC<{
   // registrato almeno un ingresso e un'uscita, oppure se assegnato manualmente dall'admin
   useEffect(() => {
     if (!certificato || !currentUserId) { setHaPartecipato(null); return; }
-    const today = new Date().toISOString().split('T')[0];
-    const concluso = (ev.event_end || ev.event_date) < today;
+    const concluso = statoEvento(ev) === 'concluso';
     Promise.all([
       supabase.from('attendances').select('type').eq('event_id', ev.id).eq('user_id', currentUserId),
       supabase.from('certificati_assegnazioni').select('id', { count: 'exact', head: true })
@@ -232,8 +241,8 @@ const EventoDetail: React.FC<{
   const gradient  = gradientForId(ev.id);
   const isRifiutata = iscrizione?.stato === 'rifiutata';
   const isIscritto = !!iscrizione && iscrizione.stato !== 'rifiutata';
-  const today = new Date().toISOString().split('T')[0];
-  const isConcluso = (ev.event_end || ev.event_date) < today;
+  const isConcluso = statoEvento(ev) === 'concluso';
+  const statoIsc = statoIscrizioni(ev);
   const isFull = ev.max_partecipanti != null && accettati >= ev.max_partecipanti;
 
   const TABS: { key: 'dettagli' | 'materiali'; label: string }[] = [
@@ -314,6 +323,11 @@ const EventoDetail: React.FC<{
               </>
             )}
           </div>
+          {statoIsc.aperte && (
+            <p className="flex items-center gap-1 text-xs text-[#94A3B8] mt-1.5">
+              <Clock size={11} className="shrink-0" />{statoIsc.etichetta}
+            </p>
+          )}
         </div>
 
       </div>
@@ -414,19 +428,7 @@ const EventoDetail: React.FC<{
               ))}
 
               {haPartecipato !== true && materiali.length === 0 && (certificato === null || haPartecipato === false) && (
-                <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
-                    <BookOpen size={22} className="text-gray-300" />
-                  </div>
-                  <p className="font-bold font-montserrat text-gray-700 text-sm">
-                    {isIscritto ? 'Nessun materiale disponibile' : 'Materiali non ancora disponibili'}
-                  </p>
-                  <p className="text-xs text-gray-400 max-w-[200px] leading-relaxed">
-                    {isIscritto
-                      ? "I materiali saranno caricati al termine dell'evento."
-                      : 'Le risorse sono visibili solo ai partecipanti.'}
-                  </p>
-                </div>
+                <MaterialiVuoti stato={iscrizione?.stato} />
               )}
             </div>
           )}
@@ -436,7 +438,8 @@ const EventoDetail: React.FC<{
         {/* Divisore + Bottoni fissi */}
         <div className="border-t border-gray-100 px-4 py-4 flex items-center gap-3">
           {isIscritto ? (
-            isConcluso ? (
+            // Si annulla solo fino al giorno prima dell'inizio (regola del DB, ora italiana).
+            statoEvento(ev) !== 'futuro' ? (
               <button onClick={onBack}
                 className="ml-auto text-sm font-bold text-gray-400 active:text-gray-600 transition-colors">
                 Indietro
@@ -468,14 +471,14 @@ const EventoDetail: React.FC<{
               className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
               Indietro
             </button>
-          ) : isFull ? (
+          ) : !statoIsc.aperte || isFull ? (
             <>
               <button onClick={onBack}
                 className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
                 Indietro
               </button>
               <span className="flex-1 py-3.5 rounded-2xl bg-gray-100 font-bold text-sm text-gray-400 text-center">
-                Posti esauriti
+                {!statoIsc.aperte ? 'Iscrizioni chiuse' : 'Posti esauriti'}
               </span>
             </>
           ) : (
@@ -512,7 +515,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   const [selectedEv, setSelectedEv]     = useState<Evento | null>(null);
   const [search, setSearch]             = useState('');
   const [confirmCancel, setConfirmCancel] = useState<Evento | null>(null);
-  const [toast, setToast]               = useState<string | null>(null);
+  const [toast, setToast]               = useState<{ msg: string; errore: boolean } | null>(null);
   const [scrolled, setScrolled]         = useState(false);
   const sentinelRef                     = useRef<HTMLDivElement>(null);
   const openedFromExternal              = useRef(false);
@@ -553,7 +556,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     return () => document.removeEventListener('scroll', handleScroll, { capture: true } as EventListenerOptions);
   }, []);
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
+  const showToast = (msg: string, errore = false) => { setToast({ msg, errore }); setTimeout(() => setToast(null), 3500); };
 
   const openDetail = (ev: Evento) => { setSelectedEv(ev); onDetailChange?.(true); };
   const closeDetail = () => {
@@ -567,13 +570,13 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
 
   const handleEnroll = async (ev: Evento) => {
     if (ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti) {
-      showToast('Posti esauriti per questo evento');
+      showToast('Posti esauriti per questo evento', true);
       return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const errore = await richiediIscrizione(ev.id, user.id);
-    if (errore) { showToast(errore); return; }
+    if (errore) { showToast(errore, true); return; }
     setIscrizioni(prev => [...prev, { event_id: ev.id, stato: 'in_attesa' }]);
     showToast('La tua richiesta di partecipazione è stata inviata');
   };
@@ -584,7 +587,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     const errore = await annullaIscrizione(ev.id, user.id);
     setConfirmCancel(null);
     if (errore) {
-      showToast(errore);
+      showToast(errore, true);
       // L'Iscrizione può essere cambiata nel frattempo (es. rifiutata dall'admin):
       // si rilegge lo stato vero invece di aspettare l'aggiornamento in tempo reale.
       ricaricaIscrizioni(user.id);
@@ -614,9 +617,11 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   return (
     <div className="min-h-full">
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border border-gray-100 p-4 flex items-center gap-3 animate-in slide-in-from-top-2 duration-300">
-          <CheckCircle2 size={16} className="text-green-500 shrink-0" />
-          <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">{toast}</p>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border p-4 flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${toast.errore ? 'border-red-100' : 'border-gray-100'}`}>
+          {toast.errore
+            ? <AlertTriangle size={16} className="text-red-500 shrink-0" />
+            : <CheckCircle2 size={16} className="text-green-500 shrink-0" />}
+          <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">{toast.msg}</p>
           <button onClick={() => setToast(null)} className="text-gray-300 hover:text-gray-500 shrink-0"><X size={14} /></button>
         </div>
       )}
@@ -690,6 +695,12 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
               <button onClick={() => setConfirmCancel(null)} className="text-gray-400 hover:text-gray-600 shrink-0"><X size={18} /></button>
             </div>
             <p className="text-sm text-gray-600 mb-4 leading-relaxed">Vuoi cancellare la tua iscrizione a "{confirmCancel.name}"?</p>
+            {!statoIscrizioni(confirmCancel).aperte && (
+              <p className="flex items-start gap-2 text-sm text-red-600 bg-red-50 rounded-2xl px-3 py-2.5 mb-4 leading-relaxed">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                <span>Le iscrizioni a questo evento sono chiuse: se annulli non potrai iscriverti di nuovo.</span>
+              </p>
+            )}
             <div className="flex gap-3">
               <button onClick={() => handleCancel(confirmCancel)} className="flex-1 py-3.5 rounded-2xl bg-red-500 text-white font-bold text-sm">Conferma</button>
               <button onClick={() => setConfirmCancel(null)} className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-600">Annulla</button>

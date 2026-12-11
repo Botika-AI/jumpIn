@@ -29,3 +29,28 @@ export function statoEvento(ev: { event_date: string; event_end?: string | null 
   if (oggi > fine) return 'concluso';
   return 'in_corso';
 }
+
+/**
+ * Iscrizioni a un Evento, con la stessa regola del database (policy
+ * iscrizioni_insert_own): aperte fino al giorno PRIMA della scadenza, o del
+ * giorno di inizio se arriva prima (o se la scadenza manca).
+ */
+export function statoIscrizioni(ev: { event_date: string; scadenza_candidature?: string | null }): {
+  aperte: boolean;
+  /** Testo per lo studente: "Iscrizioni aperte fino al 9 dic" / "Iscrizioni chiuse". */
+  etichetta: string;
+} {
+  const inizio = ev.event_date.slice(0, 10);
+  const scadenza = ev.scadenza_candidature?.slice(0, 10);
+  const limite = scadenza && scadenza < inizio ? scadenza : inizio;
+  const aperte = oggiInItalia() < limite;
+
+  const [a, m, g] = limite.split('-').map(Number);
+  const giornoPrima = new Date(Date.UTC(a, m - 1, g - 1));
+  const breve = giornoPrima.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  return {
+    aperte,
+    etichetta: aperte ? `Iscrizioni aperte fino al ${breve}` : 'Iscrizioni chiuse',
+  };
+}

@@ -32,6 +32,7 @@ Navigazione a stati interni, mobile-first.
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |
+| `MaterialiVuoti.tsx` | Messaggio della scheda Materiali quando non c'è nulla da mostrare, secondo lo stato dell'Iscrizione. Usato da `EsperienzePage` e `IMieiPage` |
 | `GlassCard.tsx` | Card glassmorphism riusabile |
 
 ---
@@ -51,6 +52,7 @@ Navigazione a stati interni.
 | `pages/admin/AziendaModal.tsx` | Dettaglio azienda (schede Account, Dati Aziendali, Richieste form, Accesso). Le "Richieste form" sono dati finti (`MOCK_RICHIESTE`) |
 | `pages/admin/AdminEventi.tsx` | Lista eventi (clic sul titolo → modale QR ingresso/uscita in PNG), `EventoForm` (riusato da AdminHomepage), materiali, notifiche broadcast, gestione iscrizioni e attività QR, export CSV |
 | `pages/admin/AdminCandidature.tsx` | Iscrizioni eventi (con controllo posti) e candidature lavoro (sola lettura) |
+| `pages/admin/CambiaStatoIscrizione.tsx` | Finestra "Cambia stato dell'iscrizione" (accettata / in attesa / rifiutata) per le iscrizioni già accettate o rifiutate (quelle in attesa hanno ✓ e ✗), usata da `AdminCandidature` e dalla lista iscrizioni di `AdminEventi` |
 | `pages/admin/AdminJobPost.tsx` | Lista job post |
 | `pages/admin/JobPostForm.tsx` | Form crea/modifica offerta lavoro |
 | `pages/admin/AdminBadge.tsx` | Lista badge e attestati |
@@ -86,7 +88,7 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
 | `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
-| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso). Usato da `IMieiPage` |
+| `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso), `statoIscrizioni` (aperte fino al giorno prima della scadenza o dell'inizio, con il testo per lo studente). Usato da `IMieiPage`, `EsperienzePage`, `HomeDashboard` |
 | `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
 | `lib/certificateGenerator.ts` | Genera PDF attestati con `jspdf`/`pdf-lib`; placeholder: `{{nome_studente}}`, `{{cognome_studente}}`, `{{nome_scuola}}`, `{{nome_evento}}`, `{{data_emissione}}` |
 
@@ -116,6 +118,7 @@ components/
   OnboardingInterests.tsx        # Interessi e obiettivi (solo primo accesso)
   QRScanner.tsx                  # Overlay camera html5-qrcode
   CoverImage.tsx                 # Copertina evento 16:9 con fallback
+  MaterialiVuoti.tsx             # Messaggio Materiali vuoti (per stato dell'Iscrizione)
   GlassCard.tsx                  # Card glassmorphism riusabile
 
 pages/
@@ -131,6 +134,7 @@ pages/
     AziendaModal.tsx
     AdminEventi.tsx
     AdminCandidature.tsx
+    CambiaStatoIscrizione.tsx
     AdminJobPost.tsx
     JobPostForm.tsx
     AdminBadge.tsx

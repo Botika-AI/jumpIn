@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CalendarDays, MapPin, Users, X, Info, Globe, Sparkles } from 'lucide-react';
+import { CalendarDays, MapPin, Users, X, Info, Globe, Sparkles, Clock } from 'lucide-react';
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione } from '../lib/iscrizioni';
+import { oggiInItalia, statoEvento, statoIscrizioni } from '../lib/date';
 
 interface Evento {
   id: string;
@@ -15,6 +16,7 @@ interface Evento {
   modalita: string | null;
   tags: string[];
   max_partecipanti: number | null;
+  scadenza_candidature: string | null;
 }
 
 interface Iscrizione {
@@ -99,7 +101,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
 
     supabase
       .from('homepage_evidenza')
-      .select('ordine, events(id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,stato)')
+      .select('ordine, events(id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature,stato)')
       .order('ordine', { ascending: true })
       .then(({ data }) => {
         const evs = (data ?? [])
@@ -109,8 +111,8 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
         setEvidenzaEventi(evs as Evento[]);
       });
 
-    const today = new Date().toISOString().split('T')[0];
-    supabase.from('events').select('id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti')
+    const today = oggiInItalia();
+    supabase.from('events').select('id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature')
       .eq('stato', 'pubblicato').gte('event_date', today)
       .order('event_date', { ascending: true }).limit(2)
       .then(({ data }) => setNonPerdereEventi((data ?? []).map((e: any) => ({ ...e, tags: e.tags ?? [] }))));
@@ -175,9 +177,8 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
           const isAttesa    = isc?.stato === 'in_attesa';
           const isRifiutata = isc?.stato === 'rifiutata';
           const isIscritto  = isAccettata || isAttesa;
-          const endDate = ev.event_end ? new Date(ev.event_end) : new Date(ev.event_date);
-          endDate.setHours(23, 59, 59, 999);
-          const iscrizioniAperte = endDate >= new Date();
+          const concluso = statoEvento(ev) === 'concluso';
+          const statoIsc = statoIscrizioni(ev);
           const isFull = ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti;
           return (
             <div key={ev.id} onClick={() => onOpenEvent?.(ev.id)} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm cursor-pointer active:bg-gray-50 transition-colors">
@@ -187,7 +188,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                   {ev.name}
                 </h3>
                 <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
-                  {iscrizioniAperte ? 'Aperte' : 'Chiuse'}
+                  {statoIsc.aperte ? 'Aperte' : 'Chiuse'}
                 </span>
               </div>
               {/* Description */}
@@ -205,6 +206,11 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                 )}
                 {ev.max_partecipanti && <span className="flex items-center gap-1"><Users size={12} />{acceptedCounts[ev.id] ?? 0}/{ev.max_partecipanti} posti</span>}
               </div>
+              {statoIsc.aperte && (
+                <p className="flex items-center gap-1 text-xs text-gray-400 font-medium -mt-1 mb-2.5">
+                  <Clock size={12} />{statoIsc.etichetta}
+                </p>
+              )}
               {/* Footer row: tags + action */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex gap-1.5 flex-wrap">
@@ -216,14 +222,16 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                 </div>
                 {isRifiutata ? (
                   <span className="text-xs font-bold text-red-500 shrink-0">Rifiutato</span>
-                ) : isAccettata && !iscrizioniAperte ? (
+                ) : isAccettata && concluso ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Concluso</span>
                 ) : isIscritto ? (
                   <span className="text-xs font-bold text-green-600 shrink-0">
                     {isAccettata ? 'Iscritto ✓' : 'In attesa…'}
                   </span>
-                ) : !iscrizioniAperte ? (
+                ) : concluso ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Concluso</span>
+                ) : !statoIsc.aperte ? (
+                  <span className="text-xs font-bold text-gray-400 shrink-0">Iscrizioni chiuse</span>
                 ) : isFull ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Posti esauriti</span>
                 ) : (
@@ -319,7 +327,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white rounded-2xl shadow-xl border border-gray-100 p-4 flex items-start gap-3 animate-in slide-in-from-top-2 duration-300">
           <Info size={18} className="text-teal-500 shrink-0 mt-0.5" />
           <p className="text-xs font-semibold text-gray-700 flex-1 leading-relaxed">
-            Iscrizione Confermata! Potrai trovare l'evento nella sezione{' '}
+            <span className="font-bold">Richiesta inviata!</span> Riceverai una notifica quando verrà accettata. Puoi seguirla nella sezione{' '}
             <button
               onClick={() => { setToast(null); onNavigate('eventi'); }}
               className="text-orange-500 font-bold underline underline-offset-2"

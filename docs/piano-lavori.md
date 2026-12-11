@@ -19,12 +19,13 @@ Migliorare l'applicazione con una revisione completa del codice, usando le skill
 
 Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-code-quality-review` si avviano **solo** se l'utente scrive il comando.
 
-## Stato al 19/11/2026 (fine giornata) — da qui si riparte
+## Stato al 09/12/2026 — da qui si riparte
 
-- **Branch** `refactor/review-architettura`: pushato su GitHub, 19 commit davanti a `main`. **`main` e il sito in produzione non contengono ancora nessuna modifica di codice.**
-- **Database** (Dev e Prod allineati): Fase 1 ✅; Fase 2 ✅ voci 0, 1, 4–9, 10a; ⏸ voci 2–3 (badge automatico rinviato); ⏳ **10b da applicare in Production subito dopo il merge**. Bug DB ✅ (modifica profilo da admin, `delete_user`).
-- **Codice dell'app** (solo sul branch, provato su Development con Playwright il 19/11): blocco A ✅ (gestione dei rifiuti del DB, `posti_accettati`, materiali nel bucket privato, badge automatico nascosto) e blocco B ✅ (pulizie del grilling). Dettagli in "Modifiche all'interfaccia".
-- ⚠️ Finché non si fa il merge, in Production il DB applica già le nuove regole ma il sito vecchio non mostra i messaggi d'errore (es. accettazione oltre i posti → mostra "accettata"). Eventi in arrivo in Production: **Gioco Zero 1–2/12** (36 posti), **Fattore Innovazione 4/12**: pubblicare prima.
+- **Online** ✅: merge di `refactor/review-architettura` su `main` il 09/12/2026 (`03bca28`), pubblicato su Vercel e provato in Production (posti contati giusti, es. Gioco Zero 1/36). Il branch resta per i lavori successivi.
+- **Database** (Dev e Prod allineati): Fase 1 ✅; Fase 2 ✅ voci 0, 1, 4–9, 5-bis, 10a, **10b** (applicata su Dev e Prod il 09/12); ⏸ voci 2–3 (badge automatico rinviato). Bug DB ✅.
+- **Code review e security review** (09/12) ✅: corretti i punti 1–6 e 10 della code review; security review senza vulnerabilità. Restano 7–9 (pulizie: `applicaStato`/`rimuovi` duplicati in `AdminEventi` e `AdminCandidature`, "Accetta tutte" con una richiesta per riga, codice morto del badge automatico) → revisione dell'architettura.
+- ⚠️ **Repository GitHub pubblico**: `supabase/fase2_voce0_iscrizioni_storiche.sql` contiene le email di 12 studenti (ora anche su `main`). L'utente valuterà con Fattor Comune se renderlo privato; prima va verificato il piano Vercel (con Hobby un repository privato di un'organizzazione potrebbe non pubblicarsi più).
+- Lezione del 09/12: alcune query sono state eseguite per errore in Production invece che in Development (voce 5-bis e 10b, poi ripristinata). Indicare sempre in grassetto il progetto su cui eseguire ogni query.
 
 ---
 
@@ -40,11 +41,9 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 
 ## Prossimi passi, in ordine
 
-1. **Revisione del diff prima del merge**: l'utente lancia `/code-review` e `/security-review` (obbligatoria: tocchiamo chiamate Supabase e storage) sul branch rispetto a `main`. Correggere quello che emerge, `npm run build`, push.
-2. **Merge su `main`** = pubblicazione su Vercel. Prima: `npm run build` ok. Subito dopo il deploy: verificare il sito e applicare in Production `supabase/fase2_voce10b_togli_lettura_accettate.sql` (+ verifica in fondo al file). Poi provare il sito in Production (conteggio posti, iscrizione).
-3. **Dal 25/11/2026 circa**: cancellare `supabase/sicurezza_fase1_ripristino.sql` e il blocco "RIPRISTINO" in fondo a `supabase/sicurezza_fase1_storage.sql` (chiedere conferma all'utente).
-4. **Blocco C — grafica delle iscrizioni** (da progettare INSIEME all'utente, vedi "Modifiche all'interfaccia"): posti esauriti, "Iscrizioni aperte fino al…/chiuse", Annulla e "Inquadra QR" solo quando servono, sezione Materiali nascosta ai non accettati, toast "Iscrizione Confermata!" della Home che in realtà è una richiesta in attesa, riaccettare un'iscrizione rifiutata.
-5. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`.
+1. **Repository pubblico** (decisione dell'utente con Fattor Comune): verificare il piano Vercel, poi eventualmente rendere privato il repository.
+2. ✅ **Blocco C — grafica delle iscrizioni** (10/12/2026, sul branch, provato su Development): posti esauriti (c'era già); "Iscrizioni aperte fino al…" / "Iscrizioni chiuse" con la regola del DB (`statoIscrizioni` in `lib/date.ts`); "Cancella Iscrizione" solo fino al giorno prima dell'inizio; avviso nella conferma di annullamento a iscrizioni chiuse; messaggi della scheda Materiali per stato dell'iscrizione (`MaterialiVuoti`); "Richiesta inviata" nella Home; errori con icona rossa in Esperienze; admin: ✓/✗ per le iscrizioni in attesa e "Cambia stato" (`CambiaStatoIscrizione`) per accettate e rifiutate, con notifiche secondo lo stato precedente. Decisione: il pulsante "Inquadra QR" resta sempre visibile (la scansione fuori dai giorni dell'evento è rifiutata con messaggio). **Da pubblicare con un merge su `main`.**
+3. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`. Insieme all'unificazione: salvataggio condizionato dello stato delle iscrizioni ("cambia solo se è ancora quello che vedevo"), per evitare notifiche doppie o sbagliate quando due admin modificano la stessa iscrizione (code review del 10/12, punto 4, rinviato).
 
 ---
 
@@ -119,7 +118,7 @@ Usare la versione **estesa** (con permessi): categorie colonne, policy, funzioni
 
 ## Fase 1 — Sicurezza ✅ conclusa il 18/11/2026
 
-Script: `supabase/sicurezza_fase1.sql` (+ `_ripristino.sql`), `sicurezza_fase1_storage.sql` (ripristino in fondo al file), `sicurezza_fase1_password_aziende.sql` (irreversibile).
+Script: `supabase/sicurezza_fase1.sql`, `sicurezza_fase1_storage.sql` (script di ripristino cancellati il 10/12/2026), `sicurezza_fase1_password_aziende.sql` (irreversibile).
 
 | # | Problema | Correzione |
 |---|---|---|
@@ -169,7 +168,7 @@ Dati di Production rilevanti (18/11/2026): 4 eventi, 0 iscrizioni, 54 scansioni,
 - ✅ (19/11) Sezione admin "Candidature" → "Iscrizioni e candidature"; per gli eventi "iscrizioni", per le offerte di lavoro resta "candidature" (Q2)
 - ✅ (19/11) Tolti "Link a form esterna" e riquadro quiz/survey dagli eventi; "Partecipa" crea sempre l'Iscrizione (Q13). Il form esterno delle offerte di lavoro resta
 - ✅ (19/11) Tolta la scelta della "visibilità" degli eventi (Q23)
-- ✅ (19/11) Pulsante "Rimuovi" sulle iscrizioni accettate → `rifiutata` con notifica "Iscrizione annullata" (Q14). Un'iscrizione rifiutata non si può riaccettare dall'interfaccia (solo via SQL)
+- ✅ (19/11) Pulsante "Rimuovi" sulle iscrizioni accettate → `rifiutata` (Q14). Dal 10/12 sostituito da "Cambia stato" (accettate e rifiutate: si può anche riaccettare o rimettere in attesa); notifiche "è passata da X a Y" quando l'admin cambia una decisione già presa
 - ✅ (19/11) Tolto il campo password delle aziende da `AggiungiAzienda` e `AziendaModal` (Q29)
 
 ## Decisioni del grilling (riferimento rapido)

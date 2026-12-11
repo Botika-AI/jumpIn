@@ -55,25 +55,40 @@ export async function annullaIscrizione(eventId: string, userId: string): Promis
 }
 
 /**
- * Notifica allo studente l'esito della sua Iscrizione.
- * `rimosso`: lo studente era già accettato e l'admin lo ha rimosso (stato → rifiutata, Q14).
+ * Notifica allo studente il cambio di stato della sua Iscrizione (admin).
+ * Il messaggio dipende dallo stato precedente:
+ *   da in attesa → accettata / rifiutata: "è stata accettata" / "non è stata accettata"
+ *   negli altri casi (ripensamento dell'admin): "è passata da X a Y"
+ *   (es. da accettata a rifiutata = rimozione, Q14; da accettata a in attesa = perde il posto)
  */
 export async function notificaEsitoIscrizione(
   userId: string,
   stato: StatoIscrizione,
+  statoPrecedente: StatoIscrizione,
   nomeEvento: string,
   eventId: string,
-  rimosso = false,
 ): Promise<void> {
-  if (stato === 'in_attesa') return;
-  const [titolo, corpo] =
-    rimosso                 ? ['Iscrizione annullata', `La tua partecipazione a "${nomeEvento}" è stata annullata dall'organizzazione.`]
-    : stato === 'accettata' ? ['Iscrizione accettata', `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`]
-    :                         ['Iscrizione rifiutata', `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
+  if (stato === statoPrecedente) return;
+  const [titolo, corpo] = testoNotifica(stato, statoPrecedente, nomeEvento);
   const { error } = await supabase.from('notifiche').insert({
     user_id: userId, tipo: 'evento', titolo, corpo, riferimento_id: eventId,
   });
   if (error) console.error('Notifica error:', error);
+}
+
+/** Titolo e testo della notifica per un cambio di stato (stato !== statoPrecedente). */
+function testoNotifica(stato: StatoIscrizione, statoPrecedente: StatoIscrizione, nomeEvento: string): [string, string] {
+  const nome = { accettata: 'accettata', rifiutata: 'rifiutata', in_attesa: 'in attesa di conferma' } as const;
+  const titolo = { accettata: 'Iscrizione accettata', rifiutata: 'Iscrizione rifiutata', in_attesa: 'Iscrizione in attesa' } as const;
+  // Prima decisione su una richiesta in attesa: messaggio "classico".
+  if (statoPrecedente === 'in_attesa') {
+    return stato === 'accettata'
+      ? [titolo.accettata, `La tua iscrizione a "${nomeEvento}" è stata accettata. Ci vediamo lì!`]
+      : [titolo.rifiutata, `La tua iscrizione a "${nomeEvento}" non è stata accettata questa volta.`];
+  }
+  // Ripensamento dell'admin: si dice da quale stato a quale.
+  const a = stato === 'accettata' ? 'ad accettata' : `a ${nome[stato]}`;
+  return [titolo[stato], `La tua iscrizione a "${nomeEvento}" è passata da ${nome[statoPrecedente]} ${a}.`];
 }
 
 /**
