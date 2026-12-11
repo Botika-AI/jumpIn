@@ -37,7 +37,7 @@ SPA Vite + React 19 + TypeScript. Supabase (Auth, Postgres, Storage) chiamato di
 ## Comandi
 
 ```bash
-git config core.hooksPath .githooks   # una volta per clone: attiva il controllo docs al commit
+git config core.hooksPath .githooks   # una volta per clone: attiva i controlli al commit (docs, email)
 npm install       # node_modules non è nel repo
 npm run dev       # porta 3000 (Vite)
 npm run build     # esegui sempre prima di un push
