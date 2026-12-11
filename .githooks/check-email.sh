@@ -3,7 +3,8 @@
 # Motivo: il repository è pubblico e qui sono finite per errore le email
 # di studenti (11/12/2026). Negli script usare gli id dei profili, non le email.
 #
-# Passano gli indirizzi finti degli esempi (example.com, test.it, azienda.it, ...)
+# Passano gli indirizzi finti degli esempi (example.com, test.it, azienda.it, ...),
+# i mittenti automatici noreply@...
 # e i nomi di file tipo icona@2x.png.
 # Per saltare il controllo in un commit: git commit --no-verify
 
@@ -24,6 +25,8 @@ TROVATE="$(git diff --cached -U0 --no-color -- . ':!package-lock.json' ':!**/nod
   printf '%s\n' "$testo" | grep -oE "$EMAIL_RE" | while IFS= read -r email; do
     printf '%s\n' "$email" | grep -qiE "$ALLOW_RE" && continue
     printf '%s\n' "$email" | grep -qiE "$FILE_RE" && continue
+    # Mittenti automatici (es. noreply@jumpin.work): non sono dati personali
+    printf '%s\n' "$email" | grep -qiE '^no-?reply@' && continue
     # Nel messaggio la email è mascherata (es. m***i@example.com). Niente apostrofi
     # nei commenti dentro $( ): la bash 3.2 di macOS li legge come virgolette.
     nascosta="$(printf '%s' "$email" | sed -E 's/^(.)[^@]*(.)@/\1***\2@/')"
