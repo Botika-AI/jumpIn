@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TipoStudente, UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { SceltaIstituto, componiIstituto, scomponiIstituto } from './SceltaIstituto';
+import { leggiTipoStudente } from '../lib/pubblico';
 
 /**
  * Blocco "Percorso di studio" del profilo studente (scheda Account di ProfileSettingsPage):
@@ -22,7 +23,7 @@ const Vuoto: React.FC<{ testo: string }> = ({ testo }) => (
 );
 
 export const PercorsoStudio: React.FC<Props> = ({ user, onUserUpdate, onEsito }) => {
-  const tipoAttuale: TipoStudente = user.tipo_studente ?? 'superiori';
+  const tipoAttuale: TipoStudente = leggiTipoStudente(user.tipo_studente);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tipo, setTipo] = useState<TipoStudente>(tipoAttuale);
