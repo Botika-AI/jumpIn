@@ -30,6 +30,34 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 
 ---
 
+## Studenti universitari — grilling dell'11–15/12/2026 (da qui si riparte)
+
+Nuova funzione: anche gli studenti universitari possono registrarsi. **Solo progettata**: nessuna modifica al codice né al database. Bozza cliccabile della registrazione: https://claude.ai/artifact/SwL3m7KkCmBPYZiZaJmqiB (privata). Documento per il responsabile su Drive: "JumpIn – Percorso studente e apertura agli universitari (dicembre 2026)".
+
+**Decisioni prese**
+- **Un solo account** per persona, con un tipo: `superiori` o `universita` (per ora solo questi due). Lo studente cambia il tipo dal proprio profilo e conserva storico, attestati e badge.
+- **Registrazione in due passi**: 1) scelta superiori/università con due card grandi (un clic porta al passo 2); 2) il form di oggi. "← Indietro" torna alla scelta senza perdere i dati.
+- **Universitari**: Università da elenco (Università di Bologna, Università degli Studi della Repubblica di San Marino, "Altra università" con testo libero) + **Corso di laurea** obbligatorio, testo libero. Niente anno di corso. Superiori: campi invariati, senza corso.
+- Status **autodichiarato**, qualsiasi email (nessuna email istituzionale).
+- Campo Scuola: niente più preselezione su "Liceo Scientifico A. Einstein" → "Seleziona la scuola" (oggi chi non lo tocca risulta iscritto lì).
+- **Catalogo unico**: nuovo campo dell'evento "Aperto a" (Tutti / Solo superiori / Solo università, default Tutti; eventi esistenti → Tutti), nel form `EventoForm` di `AdminEventi.tsx` accanto a Tipo e Azienda, come **componente in un file a parte** (il file è già enorme).
+- Catalogo studente: etichetta del pubblico su ogni esperienza; filtri "Superiori" / "Università" attivabili e disattivabili, **entrambi attivi** all'apertura; gli eventi "Tutti" compaiono se almeno un filtro è attivo. Esperienza non rivolta al proprio tipo: pulsante disattivato "Riservata a…" (nessuna regola nel DB: l'admin approva comunque ogni iscrizione).
+- **Offerte di lavoro**: uguali per tutti.
+- **Database**: in `profiles` nuove colonne `tipo_studente` (`superiori | universita`) e `corso_laurea` (vuota per le superiori); `school` **resta** e contiene anche il nome dell'università (liste, export e `{{nome_scuola}}` degli attestati continuano a funzionare). Le nuove colonne vanno aggiunte ai permessi di modifica per colonna (`sicurezza_fase1.sql`). Studenti già registrati → `superiori`. Il trigger `handle_new_user` dovrà copiare i nuovi metadati.
+- **Profilo studente**: tipo, istituto e corso di laurea modificabili (oggi la scuola è in sola lettura nell'interfaccia); data di nascita resta modificabile solo dall'admin.
+- **Admin**: tipo (con filtro) e corso in lista Studenti, `StudenteModal` e **tutti** gli export CSV; solo il tipo nelle tabelle a schermo di iscrizioni, eventi e feedback. Etichetta "Scuola" → "Istituto" **solo nell'interfaccia** (la colonna resta `school`).
+- **Rinviati** (vedi da-definire.md): attestati per gli universitari, interessi e obiettivi dell'onboarding, notifiche mirate a un solo gruppo.
+
+**Domande ancora aperte (riprendere da qui)**
+1. Titolo del passo 1 al posto di "Cosa frequenti?". Proposta: **"Dove studi?"** (alternative: "Sei uno studente di…", "Iscriviti come…", "Che percorso stai facendo?"); sottotitolo "Ti mostreremo le esperienze adatte al tuo percorso."
+2. Togliere "Dashboard" sotto il logo nella pagina di registrazione (`App.tsx`, residuo) → proposta sì.
+3. Data di nascita obbligatoria anche per gli universitari → proposta sì.
+4. **Studenti di Gioco Zero** (prevalentemente Bologna e San Marino): l'utente ha i loro dati e vuole inserirli. Via SQL diretto su `auth.users` sconsigliato (tabelle interne di Supabase, account che rischiano di non riuscire ad accedere). Proposta: script locale con le funzioni admin di Supabase (chiave di servizio solo sul computer dell'utente, mai nel repo), account con email confermata, profilo già compilato (`universita`, università, corso), nessuna email inviata; ognuno entra con "Password dimenticata?" o con un link quando Resend è attivo. Prima Development. Il file con i dati **non va nel repo**. Da verificare le colonne del file (almeno nome, cognome, email, università, corso, data di nascita).
+
+**Ordine di implementazione** (dopo il grilling, prima su Development): database → pagina di registrazione → profilo → "Aperto a" e filtri del catalogo → colonne admin ed export → Production → import Gioco Zero.
+
+---
+
 ## Fatto
 
 1. **Glossario e regole di dominio** (grilling, Q1–Q30): [GLOSSARY.md](../GLOSSARY.md), [da-definire.md](da-definire.md), [problemi-noti.md](problemi-noti.md).
@@ -46,7 +74,8 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 1-bis. **Resend** (quando i record DNS sono su Aruba): Resend → Domains → jumpin.work → **Verify**; creare una chiave API (permesso solo *Sending access*, dominio jumpin.work); in Supabase **Development** poi **Production**: Authentication → SMTP → host `smtp.resend.com`, porta `465`, utente `resend`, password = chiave API, mittente `noreply@jumpin.work`, nome "JumpIn". Poi modelli email in italiano (Authentication → Email Templates), controllo di Site URL e Redirect URLs, prova di registrazione e reset password. La chiave API non va mai nel codice né in chat.
    - **Grilling su Resend iniziato l'11/12, nessuna risposta ancora** (riprendere da qui). Fatto trovato: dopo `signUp` (App.tsx) l'app entra subito nell'onboarding, quindi in Supabase la conferma email è quasi certamente **disattivata** e oggi l'unica email Auth che parte è il **reset password** (nessun invito o cambio email nel codice). Domande aperte, con risposta consigliata: Q1 solo email Auth via SMTP, notifiche email (Edge Function) rinviate in da-definire.md → sì; Q2 conferma email alla registrazione resta disattivata per ora (attivarla richiede codice e può bloccare studenti) → sì; Q3 prima Development con chiave API separata, Production dopo la prova → sì; Q4 nome mittente "JumpIn" → sì; Q5 modelli HTML in italiano in `supabase/email-templates/`, incollati a mano su Dev e Prod → sì.
 2. ✅ **Blocco C — grafica delle iscrizioni** (10/12/2026, provato su Development, online dall'11/12): posti esauriti (c'era già); "Iscrizioni aperte fino al…" / "Iscrizioni chiuse" con la regola del DB (`statoIscrizioni` in `lib/date.ts`); "Cancella Iscrizione" solo fino al giorno prima dell'inizio; avviso nella conferma di annullamento a iscrizioni chiuse; messaggi della scheda Materiali per stato dell'iscrizione (`MaterialiVuoti`); "Richiesta inviata" nella Home; errori con icona rossa in Esperienze; admin: ✓/✗ per le iscrizioni in attesa e "Cambia stato" (`CambiaStatoIscrizione`) per accettate e rifiutate, con notifiche secondo lo stato precedente. Decisione: il pulsante "Inquadra QR" resta sempre visibile (la scansione fuori dai giorni dell'evento è rifiutata con messaggio).
-3. **Revisione dell'architettura**: `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`. Insieme all'unificazione: salvataggio condizionato dello stato delle iscrizioni ("cambia solo se è ancora quello che vedevo"), per evitare notifiche doppie o sbagliate quando due admin modificano la stessa iscrizione (code review del 10/12, punto 4, rinviato).
+2-bis. **Studenti universitari — prima della revisione dell'architettura** (decisione del 15/12/2026): c'è un'esigenza concreta (studenti di Gioco Zero), la revisione dell'architettura non ha scadenze. Grilling da completare (domande aperte nella sezione "Studenti universitari"), poi implementazione su un **branch nuovo da `main`** (es. `feature/universitari`), con le aggiunte in componenti separati per non far crescere `AdminEventi.tsx`, `AdminCandidature.tsx` e `ProfileSettingsPage.tsx`. La revisione dell'architettura partirà poi dal codice già aggiornato.
+3. **Revisione dell'architettura** (dopo gli universitari): `/improve-codebase-architecture`, poi un candidato alla volta: grilling → refactoring → `/thermo-nuclear-code-quality-review` + `/code-review`. Primo candidato probabile: logica "Partecipazione completata" / sblocco attestato duplicata in 5 file, da allineare alle regole (Iscrizione accettata, ora italiana) — ex blocco D. Altri: `AdminEventi.tsx` (~1500 righe), schermate iscrizioni duplicate tra `AdminEventi` e `AdminCandidature`. Insieme all'unificazione: salvataggio condizionato dello stato delle iscrizioni ("cambia solo se è ancora quello che vedevo"), per evitare notifiche doppie o sbagliate quando due admin modificano la stessa iscrizione (code review del 10/12, punto 4, rinviato).
 
 ---
 
@@ -153,7 +182,7 @@ Azioni consigliate all'utente, fuori dal codice:
 | 7 | Materiali visibili solo con Iscrizione accettata | Q19 | ✅ **Applicata su Dev e Prod il 19/11/2026** (`fase2_voce7_8_9_materiali_bozze.sql`, prova `prova-fase2-voce7-8-9.mjs` 10/10) |
 | 8 | File dei materiali in uno spazio privato con link temporanei | Q19 | ✅ **Spazio privato `materiali` creato su Dev e Prod il 19/11/2026** con le sue regole; manca il **codice** (vedi modifiche all'interfaccia) |
 | 9 | Studenti vedono solo eventi pubblicati | Q22 | ✅ **Applicata su Dev e Prod il 19/11/2026** |
-| 10 | Conteggio posti tramite funzione che restituisce solo il numero | Q28 | In due tempi: **10a** `fase2_voce10a_conteggio_posti.sql` crea `posti_accettati()` ✅ **applicata su Dev e Prod il 19/11/2026**; il codice di `EsperienzePage` e `HomeDashboard` deve usarla al posto della lettura di `iscrizioni_eventi`; **10b** `fase2_voce10b_togli_lettura_accettate.sql` toglie la vecchia policy **solo dopo** che il nuovo codice è online. ✅ **10b applicata su Development il 09/12/2026** (verificato: lo studente non legge più le iscrizioni altrui, posti contati giusti nell'app). ⏳ In Production: subito dopo il merge su `main` |
+| 10 | Conteggio posti tramite funzione che restituisce solo il numero | Q28 | In due tempi: **10a** `fase2_voce10a_conteggio_posti.sql` crea `posti_accettati()` ✅ **applicata su Dev e Prod il 19/11/2026**; il codice di `EsperienzePage` e `HomeDashboard` deve usarla al posto della lettura di `iscrizioni_eventi`; **10b** `fase2_voce10b_togli_lettura_accettate.sql` toglie la vecchia policy **solo dopo** che il nuovo codice è online. ✅ **10b applicata su Development il 09/12/2026** (verificato: lo studente non legge più le iscrizioni altrui, posti contati giusti nell'app). ✅ **In Production** dopo il merge su `main` (vedi "Stato all'11/12") |
 
 Dati di Production rilevanti (18/11/2026): 4 eventi, 0 iscrizioni, 54 scansioni, 13 partecipazioni completate (tutte senza iscrizione), 27 studenti. Development: 38 iscrizioni di prova.
 
@@ -161,7 +190,7 @@ Dati di Production rilevanti (18/11/2026): 4 eventi, 0 iscrizioni, 54 scansioni,
 
 - ✅ **Corretti il 19/11/2026 su Dev e Prod** (`bug_profilo_admin_elimina_account.sql`): modifica del profilo studente da admin (policy `profiles_update_admin`) ed eliminazione dell'account da parte dello studente (RPC `delete_user`).
 
-## Modifiche all'interfaccia (codice) — ✅ fatte / ⏳ blocco C da progettare
+## Modifiche all'interfaccia (codice) — ✅ fatte (blocco C online dall'11/12/2026)
 
 - ✅ **Errori del DB gestiti** (19/11): scansione rifiutata (`IMieiPage`), accettazione oltre i posti senza notifica sbagliata (`AdminEventi`, `AdminCandidature`, via `lib/iscrizioni.ts`), iscrizione chiusa/posti esauriti e annullamento non più possibile (`EsperienzePage`, `HomeDashboard`)
 - ✅ **Materiali (voci 7–8)** (19/11): file nel bucket privato `materiali` con link temporanei (`lib/materiali.ts`). Da fare: provare con un file vero; nascondere la sezione Materiali agli studenti non accettati (blocco grafico)
