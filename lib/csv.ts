@@ -15,6 +15,10 @@ export function scaricaCsv(nomeFile: string, righe: Cella[][]): void {
   const a = document.createElement('a');
   a.href = url;
   a.download = nomeFile;
+  // Il link va nella pagina e si libera solo dopo: alcuni browser avviano il download
+  // in un secondo momento e con il link già liberato salverebbero un file vuoto.
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
