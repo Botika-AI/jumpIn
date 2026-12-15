@@ -66,7 +66,7 @@ Nuova funzione: anche gli studenti universitari possono registrarsi. **Progettat
 
 Code review del 15/12 (`/code-review` sul branch): corretti i punti 1, 3–8 (controllo "Aperto a" in un solo punto, scheda admin con istituto e corso obbligatori, download CSV, export dello studente, registrazione con il menu istituto comune, filtri Tipo/Istituto collegati); punto 2 lasciato (il trigger non trova mai un profilo già esistente); **punto 9 rinviato**: in `.githooks/check-email.sh` una riga aggiunta che inizia con "++ " viene scambiata per l'intestazione di un file e non è controllata.
 
-Dati di prova su **Development** da sistemare a fine lavori: account `prova.universitario.jumpin`, `prova.registrazione.jumpin` e `prova.superiori.jumpin` (tutti @example.com) da eliminare; evento "Capire l'AI" modificato per le prove (date 22–23/12/2026, solo superiori, nuova scadenza).
+Dati di prova su **Development**: i tre account di prova (`prova.universitario`, `prova.registrazione`, `prova.superiori` @example.com) eliminati il 15/12 dall'admin (con iscrizioni e dati collegati); resta evento "Capire l'AI" modificato per le prove (date 22–23/12/2026, solo superiori, nuova scadenza).
 
 ---
 
