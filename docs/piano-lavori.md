@@ -70,6 +70,20 @@ Dati di prova su **Development**: i tre account di prova (`prova.universitario`,
 
 ---
 
+## Correzione di ingresso e uscita da parte dell'admin — decisa il 15/12/2026, da fare dopo gli universitari
+
+Caso tipico: lo studente arriva alle 9:00 ma scansiona il QR d'ingresso alle 10:30 (es. non riusciva ad accedere); oppure dimentica di scansionare l'uscita. Oggi l'admin può solo leggere `attendances`.
+
+**Decisioni**
+- L'admin può **correggere l'orario** di un ingresso o un'uscita esistenti e **aggiungere** quelli mancanti, con data e ora. **Niente cancellazione.**
+- Solo per studenti con **Iscrizione accettata**, solo **nei giorni dell'evento** (ora italiana), solo admin: regole **nel database** (nuove policy su `attendances` con `auth_is_admin()`), non solo nell'app. Lo studente continua a fare solo la scansione QR in tempo reale (`attendances_insert_own` invariata).
+- **Tracciabilità**: ogni riga segnata come QR o inserita dall'admin; per gli orari corretti si conservano orario originale, chi e quando. Scritti da un trigger del DB (non falsificabili dall'app). In tabella un'etichetta "manuale".
+- Effetto voluto: un'uscita aggiunta dall'admin completa la Partecipazione e sblocca l'attestato come una scansione.
+- Interfaccia: Admin → Eventi → iscrizioni → scheda **Attività**; correzione dell'orario sulla riga; per chi non ha scansionato affatto un pulsante a parte **"Registra presenza"** che apre una finestra con la scelta dello studente (la tabella resta com'è).
+- Da fare: **branch nuovo da `main` dopo la pubblicazione degli universitari**; prima Development, poi Production. Aggiornare `GLOSSARY.md` ("Scansione" oggi è solo la lettura del QR: serve il termine per la registrazione fatta dall'admin), `docs/database.md` e `architettura.md`.
+
+---
+
 ## Fatto
 
 1. **Glossario e regole di dominio** (grilling, Q1–Q30): [GLOSSARY.md](../GLOSSARY.md), [da-definire.md](da-definire.md), [problemi-noti.md](problemi-noti.md).
