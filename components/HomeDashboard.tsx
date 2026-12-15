@@ -149,21 +149,13 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
 
   const handleConfirm = async () => {
     if (!confirmExp) return;
-    // La Home mostra tutte le Esperienze: ci si iscrive solo a quelle aperte al proprio tipo.
-    const apertoA = leggiApertoA(confirmExp.aperto_a);
-    if (!apertaAlTipo(apertoA, tipoStudente)) {
-      setConfirmExp(null);
-      setErroreIscrizione(testoRiservata(apertoA));
-      setTimeout(() => setErroreIscrizione(null), 4000);
-      return;
-    }
     if (confirmExp.max_partecipanti != null && (acceptedCounts[confirmExp.id] ?? 0) >= confirmExp.max_partecipanti) {
       setConfirmExp(null);
       return;
     }
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return;
-    const errore = await richiediIscrizione(confirmExp.id, u.id);
+    const errore = await richiediIscrizione(confirmExp, u.id, tipoStudente);
     if (errore) {
       setErroreIscrizione(errore);
       setTimeout(() => setErroreIscrizione(null), 4000);

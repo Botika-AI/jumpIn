@@ -93,7 +93,7 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 |---|---|
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
-| `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
+| `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` (studente: unico punto che controlla "Aperto a" rispetto al tipo dello studente, poi i messaggi per i rifiuti del DB) / `annullaIscrizione`, `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
 | `lib/csv.ts` | `scaricaCsv`: export CSV admin con valori tra virgolette e BOM per Excel. Usato dagli export di iscrizioni e attività (`AdminEventi`, `AdminCandidature`); colonne dello studente da `COLONNE_STUDENTE_CSV` / `valoriStudenteCsv` in `lib/pubblico.ts` |
 | `lib/pubblico.ts` | Pubblico delle esperienze (`events.aperto_a`) e tipo dello studente: valori, etichette, `apertaAlTipo` (chi può iscriversi, solo interfaccia), `visibileConFiltri` (filtri del catalogo). Usato da `AdminEventi`, `EsperienzePage`, `HomeDashboard` |
 | `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso), `statoIscrizioni` (aperte fino al giorno prima della scadenza o dell'inizio, con il testo per lo studente). Usato da `IMieiPage`, `EsperienzePage`, `HomeDashboard` |

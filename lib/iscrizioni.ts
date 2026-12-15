@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { TipoStudente } from '../types';
+import { apertaAlTipo, leggiApertoA, testoRiservata } from './pubblico';
 
 export type StatoIscrizione = 'in_attesa' | 'accettata' | 'rifiutata';
 
@@ -22,11 +24,22 @@ export async function caricaPostiAccettati(): Promise<Record<string, number>> {
 
 /**
  * Lo studente chiede di iscriversi (stato "in_attesa").
- * Il database rifiuta oltre i Posti (23514) e dopo la scadenza o l'inizio dell'evento (42501).
+ * Prima controlla "Aperto a" (solo nell'app, vedi sotto); poi il database rifiuta
+ * oltre i Posti (23514) e dopo la scadenza o l'inizio dell'evento (42501).
  */
-export async function richiediIscrizione(eventId: string, userId: string): Promise<string | null> {
+export async function richiediIscrizione(
+  evento: { id: string; aperto_a?: string | null },
+  userId: string,
+  tipoStudente: TipoStudente,
+): Promise<string | null> {
+  // "Aperto a" si controlla solo qui, nell'app: nel DB non c'è una regola perché lo
+  // studente può cambiare il proprio tipo dal profilo; il controllo vero è l'admin,
+  // che approva ogni Iscrizione e vede il tipo dello studente (decisione del 15/12/2026).
+  const apertoA = leggiApertoA(evento.aperto_a);
+  if (!apertaAlTipo(apertoA, tipoStudente)) return `${testoRiservata(apertoA)}.`;
+
   const { error } = await supabase.from('iscrizioni_eventi')
-    .insert({ event_id: eventId, user_id: userId, stato: 'in_attesa' });
+    .insert({ event_id: evento.id, user_id: userId, stato: 'in_attesa' });
   if (!error) return null;
   if (error.code === '23514') return 'Posti esauriti per questo evento.';
   if (error.code === '42501') return 'Le iscrizioni a questo evento sono chiuse.';

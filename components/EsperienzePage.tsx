@@ -598,18 +598,13 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ tipoStudente, on
   };
 
   const handleEnroll = async (ev: Evento) => {
-    const apertoA = leggiApertoA(ev.aperto_a);
-    if (!apertaAlTipo(apertoA, tipo)) {
-      showToast(testoRiservata(apertoA), true);
-      return;
-    }
     if (ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti) {
       showToast('Posti esauriti per questo evento', true);
       return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const errore = await richiediIscrizione(ev.id, user.id);
+    const errore = await richiediIscrizione(ev, user.id, tipo);
     if (errore) { showToast(errore, true); return; }
     setIscrizioni(prev => [...prev, { event_id: ev.id, stato: 'in_attesa' }]);
     showToast('La tua richiesta di partecipazione è stata inviata');
