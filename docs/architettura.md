@@ -9,7 +9,7 @@ Aggiorna questo file quando aggiungi, sposti o elimini file o pagine.
 Stati: `loading | login | register | onboarding | dashboard | reset | set-password`
 
 - **login**: mostra form login. Al submit richiede accettazione normativa privacy e scrive `access_logs`.
-- **register**: form registrazione → `auth.signUp` con metadati → trigger `handle_new_user` crea `profiles` (l'app non lo scrive: lo studente non può modificare `id` ed `email`) → poi **onboarding**.
+- **register**: `components/Registrazione.tsx`, in due passi (1. "Sei uno studente di…" superiori / università; 2. form con scuola, oppure università e corso di laurea) → `auth.signUp` con metadati (compresi `tipo_studente` e `corso_laurea`) → trigger `handle_new_user` crea `profiles` (l'app non lo scrive: lo studente non può modificare `id` ed `email`) → poi **onboarding**.
 - **onboarding**: raccoglie interessi e obiettivi. Solo subito dopo la registrazione, non riapribile.
 - **dashboard**: se `profiles.is_admin = true` → `AdminShell`, altrimenti `AppShell`.
 
@@ -29,6 +29,7 @@ Navigazione a stati interni, mobile-first.
 | `BadgeSection.tsx` | Badge ottenuti dello studente |
 | `BadgeModal.tsx` | Dettaglio badge |
 | `ProfileSettingsPage.tsx` | Schede: Account (imposta `profile_completed_at` e chiama RPC `notify_profile_completed` quando bio, città e almeno un interesse sono compilati), Attività, Sicurezza, Visibilità e Privacy (export CSV, eliminazione account via RPC `delete_user`) |
+| `Registrazione.tsx` | Registrazione in due passi (scelta superiori / università, poi form); usata da `App.tsx`, che chiama `auth.signUp` |
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |

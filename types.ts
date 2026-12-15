@@ -4,7 +4,9 @@ export interface UserProfile {
   last_name: string;
   email: string;
   school: string;
-  dob: string;
+  dob: string | null;
+  tipo_studente?: TipoStudente;
+  corso_laurea?: string | null;
   last_checkin?: string;
   is_admin?: boolean;
   bio?: string;
@@ -14,6 +16,9 @@ export interface UserProfile {
   created_at?: string;
   profile_completed_at?: string | null;
 }
+
+/** Tipo di studente (colonna profiles.tipo_studente). */
+export type TipoStudente = 'superiori' | 'universita';
 
 export type AuthState = 'loading' | 'login' | 'register' | 'onboarding' | 'dashboard' | 'reset' | 'set-password';
 

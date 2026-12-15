@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthState, UserProfile } from './types';
 import { supabase } from './lib/supabase';
-import { RIMINI_SCHOOLS } from './constants';
 import { GlassCard } from './components/GlassCard';
 import { AppShell } from './components/AppShell';
 import { AdminShell } from './pages/AdminShell';
 import { AziendaApp } from './pages/AziendaApp';
 import { OnboardingInterests } from './components/OnboardingInterests';
+import { Registrazione, DatiRegistrazione } from './components/Registrazione';
 import { AlertCircle, ChevronRight, CheckCircle2 } from 'lucide-react';
 
 const AuthApp: React.FC = () => {
@@ -15,14 +15,10 @@ const AuthApp: React.FC = () => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // Dati dei form di accesso, reset e nuova password (la registrazione ha i suoi: components/Registrazione.tsx)
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
     email: '',
     password: '',
-    dob: '',
-    school: RIMINI_SCHOOLS[0].value,
-    customSchool: '',
   });
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
@@ -103,26 +99,21 @@ const AuthApp: React.FC = () => {
     setIsLoading(false);
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!privacyAccepted) {
-      setPrivacyError(true);
-      return;
-    }
+  const handleRegister = async (dati: DatiRegistrazione) => {
     setIsLoading(true);
     setLoginError(null);
 
-    const school = formData.school === 'altro' ? formData.customSchool : formData.school;
-
     const { data, error } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
+      email: dati.email,
+      password: dati.password,
       options: {
         data: {
-          first_name: formData.firstName,
-          last_name: formData.lastName,
-          school,
-          dob: formData.dob,
+          first_name: dati.firstName,
+          last_name: dati.lastName,
+          school: dati.school,
+          dob: dati.dob,
+          tipo_studente: dati.tipo,
+          corso_laurea: dati.corsoLaurea,
         },
       },
     });
@@ -150,11 +141,13 @@ const AuthApp: React.FC = () => {
 
     setUser({
       id: data.user.id,
-      first_name: formData.firstName,
-      last_name: formData.lastName,
-      email: formData.email,
-      school,
-      dob: formData.dob,
+      first_name: dati.firstName,
+      last_name: dati.lastName,
+      email: dati.email,
+      school: dati.school,
+      dob: dati.dob,
+      tipo_studente: dati.tipo,
+      corso_laurea: dati.corsoLaurea,
       is_admin: false,
       last_checkin: null,
       created_at: new Date().toISOString(),
@@ -246,93 +239,13 @@ const AuthApp: React.FC = () => {
       <div className="w-full max-w-md mx-auto animate-in slide-in-from-right-8 duration-700 py-10 px-4">
         <div className="text-center mb-10">
           <img src="/logo.png" alt="JumpIn" className="h-20 w-auto mx-auto mb-1" />
-          <p className="text-[10px] text-orange-400 font-bold tracking-widest uppercase mt-1">Dashboard</p>
         </div>
-        <GlassCard>
-          {loginError && (
-            <div className="mb-4 p-4 rounded-2xl bg-red-50/80 border border-red-100 flex items-center gap-3 text-red-600">
-              <AlertCircle size={20} className="shrink-0" />
-              <p className="text-xs font-bold leading-tight">{loginError}</p>
-            </div>
-          )}
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Nome</label>
-                <input type="text" required className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                  value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Cognome</label>
-                <input type="text" required className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                  value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Email</label>
-              <input type="email" required className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Scuola</label>
-              <div className="relative">
-                <select className="w-full px-4 py-3 rounded-2xl glass-input text-sm appearance-none cursor-pointer"
-                  value={formData.school} onChange={(e) => setFormData({ ...formData, school: e.target.value })}>
-                  {RIMINI_SCHOOLS.map(s => <option key={s.value} value={s.value} className="bg-white">{s.label}</option>)}
-                </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-orange-400">
-                  <ChevronRight size={16} className="rotate-90" />
-                </div>
-              </div>
-            </div>
-            {formData.school === 'altro' && (
-              <div className="animate-in slide-in-from-top-2">
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1 ml-1">Specifica Scuola</label>
-                <input type="text" required className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                  value={formData.customSchool} onChange={(e) => setFormData({ ...formData, customSchool: e.target.value })} />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Data di Nascita</label>
-              <input type="date" required className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                value={formData.dob} onChange={(e) => setFormData({ ...formData, dob: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Password</label>
-              <input type="password" required minLength={8} className="w-full px-4 py-3 rounded-2xl glass-input text-sm"
-                value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-start gap-3 ml-1">
-                <input type="checkbox" id="privacy-register"
-                  checked={privacyAccepted}
-                  onChange={(e) => { setPrivacyAccepted(e.target.checked); setPrivacyError(false); }}
-                  className="mt-0.5 w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
-                <label htmlFor="privacy-register" className="text-xs text-gray-500 font-medium leading-relaxed cursor-pointer">
-                  Ho letto e accetto la{' '}
-                  <button type="button" onClick={() => window.open('https://www.fattorcomune.com/privacy-policy/', '_blank')}
-                    className="text-orange-500 font-bold hover:text-orange-600 hover:underline underline-offset-4 transition-all">
-                    normativa sulla privacy
-                  </button>
-                </label>
-              </div>
-              {privacyError && (
-                <p className="text-xs text-gray-500 font-medium ml-1 animate-in slide-in-from-top-1 duration-200">
-                  <span className="text-red-500">*</span> Devi accettare la normativa sulla privacy per continuare.
-                </p>
-              )}
-            </div>
-            <button type="submit" disabled={isLoading}
-              className="w-full py-5 rounded-2xl btn-primary-liquid font-bold mt-6 disabled:opacity-70 transition-all">
-              {isLoading ? 'Creazione in corso...' : 'Registrati ora'}
-            </button>
-            <p className="text-center text-sm text-gray-500 font-medium pt-4">
-              Hai un account?{' '}
-              <button type="button" onClick={() => { setAuthState('login'); setLoginError(null); }}
-                className="text-orange-500 font-bold hover:text-orange-600 hover:underline underline-offset-4 transition-all">Effettua l'accesso</button>
-            </p>
-          </form>
-        </GlassCard>
+        <Registrazione
+          isLoading={isLoading}
+          error={loginError}
+          onRegistra={handleRegister}
+          onVaiAlLogin={() => { setAuthState('login'); setLoginError(null); }}
+        />
       </div>
     );
   }
