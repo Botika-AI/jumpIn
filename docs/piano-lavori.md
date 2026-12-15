@@ -64,7 +64,7 @@ Nuova funzione: anche gli studenti universitari possono registrarsi. **Progettat
 6. Production, in quest'ordine: a) confronto su Production della query di sola lettura usata su Development (colonne, trigger `handle_new_user`, permessi per colonna); b) `/code-review` del branch; c) `universitari.sql` su Production senza eventi in corso, con verifica; d) merge di `feature/universitari` su `main` (pubblicazione su Vercel). Prima il DB: il codice vecchio funziona con le colonne nuove, il codice nuovo no senza.
 7. Import Gioco Zero (dopo Resend).
 
-Dati di prova su **Development** da sistemare a fine lavori: account `prova.universitario.jumpin` (example.com) da eliminare; evento "Capire l'AI" modificato per le prove (date 22–23/12/2026, solo superiori, nuova scadenza).
+Dati di prova su **Development** da sistemare a fine lavori: account `prova.universitario.jumpin`, `prova.registrazione.jumpin` e `prova.superiori.jumpin` (tutti @example.com) da eliminare; evento "Capire l'AI" modificato per le prove (date 22–23/12/2026, solo superiori, nuova scadenza).
 
 ---
 

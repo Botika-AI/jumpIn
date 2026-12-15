@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, GraduationCap, School } from 'lucide-react';
-import { RIMINI_SCHOOLS, UNIVERSITA } from '../constants';
 import { TipoStudente } from '../types';
 import { GlassCard } from './GlassCard';
+import { SceltaIstituto, componiIstituto } from './SceltaIstituto';
 
 /** Dati raccolti dalla registrazione, passati ad App.tsx per creare l'account. */
 export interface DatiRegistrazione {
@@ -44,10 +44,12 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [dob, setDob] = useState('');
-  const [scuola, setScuola] = useState('');
-  const [scuolaAltro, setScuolaAltro] = useState('');
-  const [universita, setUniversita] = useState('');
-  const [universitaAltro, setUniversitaAltro] = useState('');
+  // Istituto (scuola o università): scelta dall'elenco + testo di "Altro".
+  // tipoIstituto = tipo per cui è stato scelto; se lo studente torna indietro e cambia
+  // tipo, l'istituto si svuota (gli altri campi restano).
+  const [sceltaIstituto, setSceltaIstituto] = useState('');
+  const [altroIstituto, setAltroIstituto] = useState('');
+  const [tipoIstituto, setTipoIstituto] = useState<TipoStudente | null>(null);
   const [corsoLaurea, setCorsoLaurea] = useState('');
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
@@ -60,9 +62,7 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
       return;
     }
     const uni = tipo === 'universita';
-    const school = uni
-      ? (universita === 'altro' ? universitaAltro : universita)
-      : (scuola === 'altro' ? scuolaAltro : scuola);
+    const school = componiIstituto(sceltaIstituto, altroIstituto);
     onRegistra({
       tipo,
       firstName: firstName.trim(),
@@ -70,7 +70,7 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
       email: email.trim(),
       password,
       dob,
-      school: school.trim(),
+      school,
       corsoLaurea: uni ? corsoLaurea.trim() : null,
     });
   };
@@ -82,6 +82,15 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
         className="text-orange-500 font-bold hover:text-orange-600 hover:underline underline-offset-4 transition-all">Effettua l'accesso</button>
     </p>
   );
+
+  const scegliTipo = (t: TipoStudente) => {
+    if (t !== tipoIstituto) {
+      setSceltaIstituto('');
+      setAltroIstituto('');
+      setTipoIstituto(t);
+    }
+    setTipo(t);
+  };
 
   // ── Passo 1: scelta del tipo ──────────────────────────────────────────────
   if (!tipo) {
@@ -95,7 +104,7 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
         <p className="text-sm text-gray-500 text-center mb-6">Ti mostreremo le esperienze adatte al tuo percorso.</p>
         <div className="space-y-3">
           {scelte.map(s => (
-            <button key={s.valore} type="button" onClick={() => setTipo(s.valore)}
+            <button key={s.valore} type="button" onClick={() => scegliTipo(s.valore)}
               className="w-full flex items-center gap-4 text-left bg-white/85 border-[1.5px] border-orange-500/15 rounded-[22px] px-4 py-[18px] transition-all hover:border-orange-500 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-3 focus-visible:outline-orange-300">
               <span className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center bg-orange-500/10 text-orange-500">{s.icona}</span>
               <span className="flex-1 min-w-0">
@@ -148,35 +157,18 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
           <input type="email" required className={INPUT} value={email} onChange={e => setEmail(e.target.value)} />
         </div>
 
-        {uni ? (
-          <>
-            <SelectIstituto label="Università" segnaposto="Seleziona l'università" opzioni={UNIVERSITA}
-              valore={universita} onChange={setUniversita} />
-            {universita === 'altro' && (
-              <div className="space-y-1.5 animate-in slide-in-from-top-2">
-                <label className={LABEL}>Specifica università</label>
-                <input type="text" required className={INPUT} placeholder="Es. Università di Padova"
-                  value={universitaAltro} onChange={e => setUniversitaAltro(e.target.value)} />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <label className={LABEL}>Corso di laurea</label>
-              <input type="text" required className={INPUT} placeholder="Es. Economia del turismo"
-                value={corsoLaurea} onChange={e => setCorsoLaurea(e.target.value)} />
-            </div>
-          </>
-        ) : (
-          <>
-            <SelectIstituto label="Scuola" segnaposto="Seleziona la scuola" opzioni={RIMINI_SCHOOLS}
-              valore={scuola} onChange={setScuola} />
-            {scuola === 'altro' && (
-              <div className="space-y-1.5 animate-in slide-in-from-top-2">
-                <label className={LABEL}>Specifica scuola</label>
-                <input type="text" required className={INPUT}
-                  value={scuolaAltro} onChange={e => setScuolaAltro(e.target.value)} />
-              </div>
-            )}
-          </>
+        <div className="space-y-1.5">
+          <label className={LABEL}>{uni ? 'Università' : 'Scuola'}</label>
+          <SceltaIstituto tipo={tipo} scelta={sceltaIstituto} altro={altroIstituto}
+            onScelta={setSceltaIstituto} onAltro={setAltroIstituto}
+            inputClass={INPUT} required conFreccia />
+        </div>
+        {uni && (
+          <div className="space-y-1.5">
+            <label className={LABEL}>Corso di laurea</label>
+            <input type="text" required className={INPUT} placeholder="Es. Economia del turismo"
+              value={corsoLaurea} onChange={e => setCorsoLaurea(e.target.value)} />
+          </div>
         )}
 
         <div className="space-y-1.5">
@@ -218,26 +210,3 @@ export const Registrazione: React.FC<RegistrazioneProps> = ({ isLoading, error, 
     </GlassCard>
   );
 };
-
-/** Menu a tendina di scuola o università, senza nessuna voce preselezionata. */
-const SelectIstituto: React.FC<{
-  label: string;
-  segnaposto: string;
-  opzioni: { value: string; label: string }[];
-  valore: string;
-  onChange: (v: string) => void;
-}> = ({ label, segnaposto, opzioni, valore, onChange }) => (
-  <div className="space-y-1.5">
-    <label className={LABEL}>{label}</label>
-    <div className="relative">
-      <select required className={`${INPUT} appearance-none cursor-pointer pr-10 ${valore ? '' : 'text-gray-400'}`}
-        value={valore} onChange={e => onChange(e.target.value)}>
-        <option value="" disabled className="bg-white">{segnaposto}</option>
-        {opzioni.map(o => <option key={o.value} value={o.value} className="bg-white text-gray-900">{o.label}</option>)}
-      </select>
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-orange-400">
-        <ChevronRight size={16} className="rotate-90" />
-      </div>
-    </div>
-  </div>
-);
