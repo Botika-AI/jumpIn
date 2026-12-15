@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { RIMINI_SCHOOLS, UNIVERSITA } from '../constants';
-import { SchoolOption, TipoStudente, UserProfile } from '../types';
+import { TipoStudente, UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
+import { SceltaIstituto, componiIstituto, scomponiIstituto } from './SceltaIstituto';
 
 /**
  * Blocco "Percorso di studio" del profilo studente (scheda Account di ProfileSettingsPage):
@@ -17,15 +17,6 @@ interface Props {
 const INPUT = 'w-full text-sm px-3 py-2 rounded-xl border border-gray-200 outline-none focus:border-orange-300 transition-colors bg-white';
 const LABEL = 'text-[10px] font-bold text-gray-400 uppercase tracking-wider';
 
-const opzioniPer = (tipo: TipoStudente): SchoolOption[] => (tipo === 'universita' ? UNIVERSITA : RIMINI_SCHOOLS);
-
-/** Divide il valore salvato in voce dell'elenco oppure "altro" + testo libero. */
-const scomponi = (tipo: TipoStudente, school: string | null | undefined) => {
-  if (!school) return { scelta: '', altro: '' };
-  const inElenco = opzioniPer(tipo).some(o => o.value === school && o.value !== 'altro');
-  return inElenco ? { scelta: school, altro: '' } : { scelta: 'altro', altro: school };
-};
-
 const Vuoto: React.FC<{ testo: string }> = ({ testo }) => (
   <span className="text-gray-400 italic text-xs font-normal">{testo}</span>
 );
@@ -40,7 +31,7 @@ export const PercorsoStudio: React.FC<Props> = ({ user, onUserUpdate, onEsito })
   const [corso, setCorso] = useState('');
 
   const apri = () => {
-    const s = scomponi(tipoAttuale, user.school);
+    const s = scomponiIstituto(tipoAttuale, user.school);
     setTipo(tipoAttuale);
     setScelta(s.scelta);
     setAltro(s.altro);
@@ -52,13 +43,13 @@ export const PercorsoStudio: React.FC<Props> = ({ user, onUserUpdate, onEsito })
     if (nuovo === tipo) return;
     setTipo(nuovo);
     // L'istituto dell'altro percorso non vale più: si sceglie di nuovo.
-    const s = nuovo === tipoAttuale ? scomponi(nuovo, user.school) : { scelta: '', altro: '' };
+    const s = nuovo === tipoAttuale ? scomponiIstituto(nuovo, user.school) : { scelta: '', altro: '' };
     setScelta(s.scelta);
     setAltro(s.altro);
   };
 
   const uni = tipo === 'universita';
-  const school = (scelta === 'altro' ? altro : scelta).trim();
+  const school = componiIstituto(scelta, altro);
   const corsoPulito = corso.trim();
   const completo = school !== '' && (!uni || corsoPulito !== '');
 
@@ -122,14 +113,8 @@ export const PercorsoStudio: React.FC<Props> = ({ user, onUserUpdate, onEsito })
 
           <div className="space-y-1">
             <p className={LABEL}>{uni ? 'Università' : 'Scuola'}</p>
-            <select value={scelta} onChange={e => setScelta(e.target.value)} className={INPUT}>
-              <option value="" disabled>{uni ? "Seleziona l'università" : 'Seleziona la scuola'}</option>
-              {opzioniPer(tipo).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            {scelta === 'altro' && (
-              <input value={altro} onChange={e => setAltro(e.target.value)}
-                placeholder={uni ? 'Es. Università di Padova' : 'Nome della scuola'} className={INPUT} />
-            )}
+            <SceltaIstituto tipo={tipo} scelta={scelta} altro={altro}
+              onScelta={setScelta} onAltro={setAltro} inputClass={INPUT} />
           </div>
 
           {uni && (

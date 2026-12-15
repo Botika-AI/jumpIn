@@ -34,6 +34,7 @@ Navigazione a stati interni, mobile-first.
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |
+| `SceltaIstituto.tsx` | Menu dell'istituto secondo il tipo (elenco scuole o università + "Altro" con testo libero); quando il tipo cambia l'istituto si sceglie di nuovo. Usato da `PercorsoStudio` e da `StudenteModal` (admin) |
 | `EtichettaPubblico.tsx` | Etichetta "a chi è aperta" un'esperienza (Superiori e università / Solo superiori / Solo università): catalogo, dettaglio, Home e lista eventi admin |
 | `MaterialiVuoti.tsx` | Messaggio della scheda Materiali quando non c'è nulla da mostrare, secondo lo stato dell'Iscrizione. Usato da `EsperienzePage` e `IMieiPage` |
 | `GlassCard.tsx` | Card glassmorphism riusabile |
@@ -49,7 +50,7 @@ Navigazione a stati interni.
 | `pages/admin/AdminDashboard.tsx` | KPI, partecipazioni recenti, grafico accessi 90 giorni, ultimi utenti |
 | `pages/admin/AdminFeedbackList.tsx` | Lista feedback (usato da AdminDashboard) |
 | `pages/admin/AdminStudenti.tsx` | Lista studenti: filtri per tipo (superiori / università), istituto e anno di nascita (chi non ha la data non rientra in nessun anno) |
-| `pages/admin/StudenteModal.tsx` | Scheda studente: dati (compresi tipo e corso di laurea, modificabili), esperienze completate, registro accessi, feedback; modifica ed eliminazione (RPC `admin_delete_student`) |
+| `pages/admin/StudenteModal.tsx` | Scheda studente: dati (compresi tipo, istituto da elenco con `SceltaIstituto` e corso di laurea, modificabili; cambiando tipo l'istituto va scelto di nuovo), esperienze completate, registro accessi, feedback; modifica ed eliminazione (RPC `admin_delete_student`) |
 | `pages/admin/AdminAziende.tsx` | Lista aziende |
 | `pages/admin/AggiungiAzienda.tsx` | Form nuova azienda: anagrafica, piano, stato, logo e copertina, credenziali portale |
 | `pages/admin/AziendaModal.tsx` | Dettaglio azienda (schede Account, Dati Aziendali, Richieste form, Accesso). Le "Richieste form" sono dati finti (`MOCK_RICHIESTE`) |
@@ -124,6 +125,7 @@ components/
   ProfileSettingsPage.tsx        # Impostazioni profilo studente
   Registrazione.tsx              # Registrazione in due passi (superiori / università)
   PercorsoStudio.tsx             # Profilo: tipo, istituto, corso di laurea
+  SceltaIstituto.tsx             # Menu istituto secondo il tipo (profilo e admin)
   EtichettaPubblico.tsx          # Etichetta "a chi è aperta" un'esperienza
   OnboardingInterests.tsx        # Interessi e obiettivi (solo primo accesso)
   QRScanner.tsx                  # Overlay camera html5-qrcode

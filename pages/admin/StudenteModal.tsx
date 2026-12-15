@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { nomeTipoStudente } from '../../lib/pubblico';
+import { leggiTipoStudente, nomeTipoStudente } from '../../lib/pubblico';
+import { TipoStudente } from '../../types';
+import { SceltaIstituto, componiIstituto, scomponiIstituto } from '../../components/SceltaIstituto';
 
 interface StudenteFull {
   id: string;
@@ -57,8 +59,10 @@ const DatiUtenteTab: React.FC<{
   const [deleting, setDeleting] = useState(false);
   const [draftFirstName, setDraftFirstName] = useState(student.first_name ?? '');
   const [draftLastName,  setDraftLastName]  = useState(student.last_name ?? '');
-  const [draftSchool,    setDraftSchool]    = useState(student.school ?? '');
-  const [draftTipo,      setDraftTipo]      = useState(student.tipo_studente === 'universita' ? 'universita' : 'superiori');
+  const tipoAttuale = leggiTipoStudente(student.tipo_studente);
+  const [draftTipo,      setDraftTipo]      = useState<TipoStudente>(tipoAttuale);
+  const [draftScelta,    setDraftScelta]    = useState(() => scomponiIstituto(tipoAttuale, student.school).scelta);
+  const [draftAltro,     setDraftAltro]     = useState(() => scomponiIstituto(tipoAttuale, student.school).altro);
   const [draftCorso,     setDraftCorso]     = useState(student.corso_laurea ?? '');
   const [erroreSalvataggio, setErroreSalvataggio] = useState<string | null>(null);
   const [draftDob,       setDraftDob]       = useState(student.dob ?? '');
@@ -69,8 +73,10 @@ const DatiUtenteTab: React.FC<{
   const openEdit = () => {
     setDraftFirstName(student.first_name ?? '');
     setDraftLastName(student.last_name ?? '');
-    setDraftSchool(student.school ?? '');
-    setDraftTipo(student.tipo_studente === 'universita' ? 'universita' : 'superiori');
+    const istituto = scomponiIstituto(tipoAttuale, student.school);
+    setDraftTipo(tipoAttuale);
+    setDraftScelta(istituto.scelta);
+    setDraftAltro(istituto.altro);
     setDraftCorso(student.corso_laurea ?? '');
     setErroreSalvataggio(null);
     setDraftDob(student.dob ?? '');
@@ -80,6 +86,18 @@ const DatiUtenteTab: React.FC<{
     setEditing(true);
   };
 
+  // Cambiando tipo l'istituto dell'altro percorso non vale più: si sceglie di nuovo
+  // (tornando al tipo di partenza si ritrova quello salvato).
+  const cambiaTipo = (nuovo: TipoStudente) => {
+    setDraftTipo(nuovo);
+    const istituto = nuovo === tipoAttuale ? scomponiIstituto(nuovo, student.school) : { scelta: '', altro: '' };
+    setDraftScelta(istituto.scelta);
+    setDraftAltro(istituto.altro);
+  };
+  const draftSchool = componiIstituto(draftScelta, draftAltro);
+  // Se il tipo cambia, l'istituto va scelto prima di salvare.
+  const mancaIstituto = draftTipo !== tipoAttuale && draftSchool === '';
+
   const addInterest = () => {
     const val = interestInput.trim();
     if (!val || draftInterests.includes(val)) return;
@@ -88,11 +106,12 @@ const DatiUtenteTab: React.FC<{
   };
 
   const handleSave = async () => {
+    if (mancaIstituto) return;
     setSaving(true);
     const changes = {
       first_name: draftFirstName.trim(),
       last_name:  draftLastName.trim(),
-      school:     draftSchool.trim(),
+      school:     draftSchool,
       tipo_studente: draftTipo,
       // Il corso esiste solo per gli universitari (vincolo profiles_corso_solo_universita).
       corso_laurea:  draftTipo === 'universita' ? (draftCorso.trim() || null) : null,
@@ -138,14 +157,15 @@ const DatiUtenteTab: React.FC<{
         <div className="grid grid-cols-2 gap-3">
           <div>
             <p className="text-xs font-semibold text-gray-500 mb-1">Tipo</p>
-            <select value={draftTipo} onChange={e => setDraftTipo(e.target.value)} className={inputClass}>
+            <select value={draftTipo} onChange={e => cambiaTipo(e.target.value as TipoStudente)} className={inputClass}>
               <option value="superiori">Superiori</option>
               <option value="universita">Università</option>
             </select>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500 mb-1">Istituto</p>
-            <input value={draftSchool} onChange={e => setDraftSchool(e.target.value)} className={inputClass} />
+            <SceltaIstituto tipo={draftTipo} scelta={draftScelta} altro={draftAltro}
+              onScelta={setDraftScelta} onAltro={setDraftAltro} inputClass={inputClass} />
           </div>
         </div>
         {draftTipo === 'universita' && (
@@ -187,11 +207,16 @@ const DatiUtenteTab: React.FC<{
             </button>
           </div>
         </div>
+        {mancaIstituto && (
+          <p className="text-sm text-orange-600 bg-orange-50 rounded-xl px-3 py-2">
+            Hai cambiato il tipo: scegli il nuovo istituto prima di salvare.
+          </p>
+        )}
         {erroreSalvataggio && (
           <p className="text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2">{erroreSalvataggio}</p>
         )}
         <div className="flex gap-3 pt-2">
-          <button onClick={handleSave} disabled={saving}
+          <button onClick={handleSave} disabled={saving || mancaIstituto}
             className="px-5 py-2.5 rounded-xl bg-[#F0813C] text-white text-sm font-bold hover:bg-orange-500 transition-colors disabled:opacity-50">
             {saving ? 'Salvo...' : 'Salva'}
           </button>
