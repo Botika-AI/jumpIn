@@ -50,3 +50,26 @@ export function apertaAlTipo(apertoA: ApertoA, tipo: TipoStudente): boolean {
 export function visibileConFiltri(apertoA: ApertoA, filtriAttivi: ReadonlySet<TipoStudente>): boolean {
   return apertoA === 'tutti' ? filtriAttivi.size > 0 : filtriAttivi.has(apertoA);
 }
+
+/**
+ * Nome del tipo di studente per l'area admin e gli export.
+ * Vuoto se il valore manca: nel DB la colonna è sempre valorizzata, quindi
+ * un valore mancante vuol dire "non letto dalla query" e non va indovinato.
+ */
+export function nomeTipoStudente(valore: string | null | undefined): string {
+  if (valore === 'universita') return 'Università';
+  if (valore === 'superiori') return 'Superiori';
+  return '';
+}
+
+/** Intestazioni e valori delle colonne dello studente negli export CSV admin. */
+export const COLONNE_STUDENTE_CSV = ['Tipo', 'Istituto', 'Corso di laurea'];
+
+export function valoriStudenteCsv(p: {
+  tipo_studente?: string | null;
+  school?: string | null;
+  corso_laurea?: string | null;
+} | null | undefined): string[] {
+  if (!p) return ['', '', ''];
+  return [nomeTipoStudente(p.tipo_studente), p.school ?? '', p.corso_laurea ?? ''];
+}

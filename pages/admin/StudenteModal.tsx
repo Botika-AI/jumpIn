@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { nomeTipoStudente } from '../../lib/pubblico';
 
 interface StudenteFull {
   id: string;
@@ -8,6 +9,8 @@ interface StudenteFull {
   last_name: string | null;
   email: string;
   school: string | null;
+  tipo_studente: string | null;
+  corso_laurea: string | null;
   dob: string | null;
   bio: string | null;
   interests: string[] | null;
@@ -55,6 +58,9 @@ const DatiUtenteTab: React.FC<{
   const [draftFirstName, setDraftFirstName] = useState(student.first_name ?? '');
   const [draftLastName,  setDraftLastName]  = useState(student.last_name ?? '');
   const [draftSchool,    setDraftSchool]    = useState(student.school ?? '');
+  const [draftTipo,      setDraftTipo]      = useState(student.tipo_studente === 'universita' ? 'universita' : 'superiori');
+  const [draftCorso,     setDraftCorso]     = useState(student.corso_laurea ?? '');
+  const [erroreSalvataggio, setErroreSalvataggio] = useState<string | null>(null);
   const [draftDob,       setDraftDob]       = useState(student.dob ?? '');
   const [draftBio,       setDraftBio]       = useState(student.bio ?? '');
   const [draftInterests, setDraftInterests] = useState<string[]>(student.interests ?? []);
@@ -64,6 +70,9 @@ const DatiUtenteTab: React.FC<{
     setDraftFirstName(student.first_name ?? '');
     setDraftLastName(student.last_name ?? '');
     setDraftSchool(student.school ?? '');
+    setDraftTipo(student.tipo_studente === 'universita' ? 'universita' : 'superiori');
+    setDraftCorso(student.corso_laurea ?? '');
+    setErroreSalvataggio(null);
     setDraftDob(student.dob ?? '');
     setDraftBio(student.bio ?? '');
     setDraftInterests(student.interests ?? []);
@@ -84,16 +93,22 @@ const DatiUtenteTab: React.FC<{
       first_name: draftFirstName.trim(),
       last_name:  draftLastName.trim(),
       school:     draftSchool.trim(),
+      tipo_studente: draftTipo,
+      // Il corso esiste solo per gli universitari (vincolo profiles_corso_solo_universita).
+      corso_laurea:  draftTipo === 'universita' ? (draftCorso.trim() || null) : null,
       dob:        draftDob || null,
       bio:        draftBio.trim(),
       interests:  draftInterests,
     };
     const { error } = await supabase.from('profiles').update(changes).eq('id', student.id);
     setSaving(false);
-    if (!error) {
-      onUpdate(changes);
-      setEditing(false);
+    if (error) {
+      console.error('salvataggio profilo studente:', error);
+      setErroreSalvataggio('Salvataggio non riuscito: ' + error.message);
+      return;
     }
+    onUpdate(changes);
+    setEditing(false);
   };
 
   const handleDelete = async () => {
@@ -120,10 +135,25 @@ const DatiUtenteTab: React.FC<{
           <p className="text-xs font-semibold text-gray-500 mb-1">Data di nascita</p>
           <input type="date" value={draftDob} onChange={e => setDraftDob(e.target.value)} className={inputClass} />
         </div>
-        <div>
-          <p className="text-xs font-semibold text-gray-500 mb-1">Scuola</p>
-          <input value={draftSchool} onChange={e => setDraftSchool(e.target.value)} className={inputClass} />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs font-semibold text-gray-500 mb-1">Tipo</p>
+            <select value={draftTipo} onChange={e => setDraftTipo(e.target.value)} className={inputClass}>
+              <option value="superiori">Superiori</option>
+              <option value="universita">Università</option>
+            </select>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-gray-500 mb-1">Istituto</p>
+            <input value={draftSchool} onChange={e => setDraftSchool(e.target.value)} className={inputClass} />
+          </div>
         </div>
+        {draftTipo === 'universita' && (
+          <div>
+            <p className="text-xs font-semibold text-gray-500 mb-1">Corso di laurea</p>
+            <input value={draftCorso} onChange={e => setDraftCorso(e.target.value)} className={inputClass} />
+          </div>
+        )}
         <div>
           <p className="text-xs font-semibold text-gray-500 mb-1">Bio</p>
           <textarea
@@ -157,6 +187,9 @@ const DatiUtenteTab: React.FC<{
             </button>
           </div>
         </div>
+        {erroreSalvataggio && (
+          <p className="text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2">{erroreSalvataggio}</p>
+        )}
         <div className="flex gap-3 pt-2">
           <button onClick={handleSave} disabled={saving}
             className="px-5 py-2.5 rounded-xl bg-[#F0813C] text-white text-sm font-bold hover:bg-orange-500 transition-colors disabled:opacity-50">
@@ -176,7 +209,11 @@ const DatiUtenteTab: React.FC<{
       <Field label="Nome completo" value={`${student.first_name ?? ''} ${student.last_name ?? ''}`.trim()} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Data di nascita" value={student.dob ? fmtDate(student.dob) : null} />
-        <Field label="Scuola" value={student.school} />
+        <Field label="Istituto" value={student.school} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tipo" value={nomeTipoStudente(student.tipo_studente) || null} />
+        <Field label="Corso di laurea" value={student.corso_laurea} />
       </div>
       <Field label="Email" value={student.email} />
       <Field label="Bio" value={student.bio} />
@@ -399,7 +436,7 @@ export const StudenteModal: React.FC<Props> = ({ studentId, onClose, onUpdate, o
   const fetchStudent = useCallback(async () => {
     const { data } = await supabase
       .from('profiles')
-      .select('id, first_name, last_name, email, school, dob, bio, interests')
+      .select('id, first_name, last_name, email, school, tipo_studente, corso_laurea, dob, bio, interests')
       .eq('id', studentId)
       .single();
     setStudent(data as StudenteFull | null);

@@ -11,7 +11,9 @@ import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscr
 import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
 import { CampoApertoA } from './CampoApertoA';
 import { EtichettaPubblico } from '../../components/EtichettaPubblico';
-import { ApertoA, leggiApertoA } from '../../lib/pubblico';
+import { ApertoA, leggiApertoA, COLONNE_STUDENTE_CSV, valoriStudenteCsv } from '../../lib/pubblico';
+import { CellaIstituto } from './CellaIstituto';
+import { scaricaCsv } from '../../lib/csv';
 import { caricaMaterialiAdmin, aggiungiMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -53,6 +55,8 @@ interface Iscrizione {
     first_name: string | null;
     last_name: string | null;
     school: string | null;
+    tipo_studente: string | null;
+    corso_laurea: string | null;
     email: string;
   } | null;
 }
@@ -1128,7 +1132,7 @@ const IscrizioniView: React.FC<{
     Promise.all([
       supabase
         .from('iscrizioni_eventi')
-        .select('id, event_id, user_id, stato, created_at, profiles(first_name, last_name, school, email)')
+        .select('id, event_id, user_id, stato, created_at, profiles(first_name, last_name, school, tipo_studente, corso_laurea, email)')
         .eq('event_id', eventId)
         .order('created_at', { ascending: true }),
       supabase
@@ -1202,43 +1206,33 @@ const IscrizioniView: React.FC<{
   };
 
   const exportCSV = () => {
-    const rows = [
-      ['Nome', 'Cognome', 'Email', 'Scuola', 'Data iscrizione', 'Stato'],
+    scaricaCsv(`iscrizioni_${nomeEvento.replace(/\s+/g, '_')}.csv`, [
+      ['Nome', 'Cognome', 'Email', ...COLONNE_STUDENTE_CSV, 'Data iscrizione', 'Stato'],
       ...iscrizioni.map(c => [
         c.profiles?.first_name ?? '', c.profiles?.last_name ?? '',
-        c.profiles?.email ?? '', c.profiles?.school ?? '',
+        c.profiles?.email ?? '', ...valoriStudenteCsv(c.profiles),
         new Date(c.created_at).toLocaleDateString('it-IT'), c.stato,
       ]),
-    ];
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = `iscrizioni_${nomeEvento.replace(/\s+/g, '_')}.csv`;
-    a.click();
+    ]);
   };
 
   const exportAttivitaCSV = () => {
     const fmtTime = (ts: string) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const fmtDate = (ts: string) => new Date(ts).toLocaleDateString('it-IT');
-    const rows = [
-      ['Nome', 'Cognome', 'Email', 'Scuola', 'Data', 'Orario Check-in', 'Orario Check-out'],
+    scaricaCsv(`attivita_${nomeEvento.replace(/\s+/g, '_')}.csv`, [
+      ['Nome', 'Cognome', 'Email', ...COLONNE_STUDENTE_CSV, 'Data', 'Orario Check-in', 'Orario Check-out'],
       ...attivitaRows
         .filter(r => r.checkin !== null)
         .map(r => [
           r.iscrizione.profiles?.first_name ?? '',
           r.iscrizione.profiles?.last_name ?? '',
           r.iscrizione.profiles?.email ?? '',
-          r.iscrizione.profiles?.school ?? '',
+          ...valoriStudenteCsv(r.iscrizione.profiles),
           r.checkin ? fmtDate(r.checkin.scanned_at) : '',
           r.checkin ? fmtTime(r.checkin.scanned_at) : '--',
           r.checkout ? fmtTime(r.checkout.scanned_at) : '--',
         ]),
-    ];
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = `attivita_${nomeEvento.replace(/\s+/g, '_')}.csv`;
-    a.click();
+    ]);
   };
 
   if (loading) return (
@@ -1345,7 +1339,7 @@ const IscrizioniView: React.FC<{
             <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="border-b border-gray-100">
-                  {['Studente', 'Scuola', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
+                  {['Studente', 'Istituto', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
                     <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -1358,7 +1352,7 @@ const IscrizioniView: React.FC<{
                     <td className="px-6 py-3 text-sm font-medium text-[#1F2430]">
                       {c.profiles?.first_name} {c.profiles?.last_name}
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-500">{c.profiles?.school || '—'}</td>
+                    <td className="px-6 py-3"><CellaIstituto profilo={c.profiles} /></td>
                     <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">
                       {new Date(c.created_at).toLocaleDateString('it-IT')}
                     </td>
@@ -1437,7 +1431,7 @@ const IscrizioniView: React.FC<{
             <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="border-b border-gray-100">
-                  {['Studente', 'Scuola', 'Stato Presenza (Oggi)', 'Check-in (Oggi)', 'Check-out (Oggi)', 'Azioni (Attività)'].map(h => (
+                  {['Studente', 'Istituto', 'Stato Presenza (Oggi)', 'Check-in (Oggi)', 'Check-out (Oggi)', 'Azioni (Attività)'].map(h => (
                     <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -1455,7 +1449,7 @@ const IscrizioniView: React.FC<{
                       <td className="px-6 py-3 text-sm font-medium text-[#1F2430]">
                         {r.iscrizione.profiles?.first_name} {r.iscrizione.profiles?.last_name}
                       </td>
-                      <td className="px-6 py-3 text-sm text-gray-500">{r.iscrizione.profiles?.school || '—'}</td>
+                      <td className="px-6 py-3"><CellaIstituto profilo={r.iscrizione.profiles} /></td>
                       <td className="px-6 py-3">
                         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                           r.statoAtt === 'presente'

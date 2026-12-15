@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { StudenteModal } from './StudenteModal';
+import { CellaIstituto } from './CellaIstituto';
 
 interface Student {
   id: string;
   first_name: string;
   last_name: string;
   school: string | null;
+  tipo_studente: string | null;
+  corso_laurea: string | null;
   dob: string | null;
   last_checkin: string | null; // ultimo aggiornamento (ultima scansione QR)
   last_access: string | null;  // ultimo login (da access_logs)
@@ -29,6 +32,7 @@ export const AdminStudenti: React.FC = () => {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState('');
+  const [filterTipo, setFilterTipo]       = useState('');
   const [filterScuola, setFilterScuola]   = useState('');
   const [filterAnno, setFilterAnno]       = useState('');
   const [modalId, setModalId]             = useState<string | null>(null);
@@ -39,7 +43,7 @@ export const AdminStudenti: React.FC = () => {
     const [profilesRes, logsRes] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, first_name, last_name, school, dob, last_checkin')
+        .select('id, first_name, last_name, school, tipo_studente, corso_laurea, dob, last_checkin')
         .eq('is_admin', false)
         .order('last_name', { ascending: true }),
       supabase
@@ -71,8 +75,10 @@ export const AdminStudenti: React.FC = () => {
   const filtered = students.filter(s => {
     const name = `${s.first_name ?? ''} ${s.last_name ?? ''}`.toLowerCase();
     if (search && !name.includes(search.toLowerCase())) return false;
+    if (filterTipo && s.tipo_studente !== filterTipo) return false;
     if (filterScuola && s.school !== filterScuola) return false;
-    if (filterAnno && s.dob && new Date(s.dob).getFullYear().toString() !== filterAnno) return false;
+    // Chi non ha la data di nascita (es. universitari importati) non rientra in nessun anno.
+    if (filterAnno && (!s.dob || new Date(s.dob).getFullYear().toString() !== filterAnno)) return false;
     return true;
   });
 
@@ -106,6 +112,19 @@ export const AdminStudenti: React.FC = () => {
         <div className="relative">
           <select
             className="appearance-none bg-white border border-gray-100 rounded-xl px-4 py-2.5 pr-8 text-sm text-gray-400 outline-none cursor-pointer"
+            value={filterTipo}
+            onChange={e => setFilterTipo(e.target.value)}
+          >
+            <option value="">Tipo...</option>
+            <option value="superiori">Superiori</option>
+            <option value="universita">Università</option>
+          </select>
+          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
+        </div>
+
+        <div className="relative">
+          <select
+            className="appearance-none bg-white border border-gray-100 rounded-xl px-4 py-2.5 pr-8 text-sm text-gray-400 outline-none cursor-pointer"
             value={filterScuola}
             onChange={e => setFilterScuola(e.target.value)}
           >
@@ -133,7 +152,7 @@ export const AdminStudenti: React.FC = () => {
         <table className="w-full min-w-[720px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Nome', 'Scuola', 'Data di nascita', 'Stato', 'Ultimo accesso', 'Ultimo aggiornamento', 'Azioni'].map(h => (
+              {['Nome', 'Istituto', 'Data di nascita', 'Stato', 'Ultimo accesso', 'Ultimo aggiornamento', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -162,7 +181,7 @@ export const AdminStudenti: React.FC = () => {
                   <td className="px-6 py-3 text-sm font-medium text-[#1F2430] whitespace-nowrap">
                     {s.first_name} {s.last_name}
                   </td>
-                  <td className="px-6 py-3 text-sm text-gray-500">{s.school || '—'}</td>
+                  <td className="px-6 py-3"><CellaIstituto profilo={s} conCorso /></td>
                   <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">{fmt(s.dob)}</td>
                   <td className="px-6 py-3">
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${status.bgColor} ${status.textColor}`}>

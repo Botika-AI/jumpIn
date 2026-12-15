@@ -48,13 +48,14 @@ Navigazione a stati interni.
 |---|---|
 | `pages/admin/AdminDashboard.tsx` | KPI, partecipazioni recenti, grafico accessi 90 giorni, ultimi utenti |
 | `pages/admin/AdminFeedbackList.tsx` | Lista feedback (usato da AdminDashboard) |
-| `pages/admin/AdminStudenti.tsx` | Lista studenti |
-| `pages/admin/StudenteModal.tsx` | Scheda studente: dati, esperienze completate, registro accessi, feedback; modifica ed eliminazione (RPC `admin_delete_student`) |
+| `pages/admin/AdminStudenti.tsx` | Lista studenti: filtri per tipo (superiori / università), istituto e anno di nascita (chi non ha la data non rientra in nessun anno) |
+| `pages/admin/StudenteModal.tsx` | Scheda studente: dati (compresi tipo e corso di laurea, modificabili), esperienze completate, registro accessi, feedback; modifica ed eliminazione (RPC `admin_delete_student`) |
 | `pages/admin/AdminAziende.tsx` | Lista aziende |
 | `pages/admin/AggiungiAzienda.tsx` | Form nuova azienda: anagrafica, piano, stato, logo e copertina, credenziali portale |
 | `pages/admin/AziendaModal.tsx` | Dettaglio azienda (schede Account, Dati Aziendali, Richieste form, Accesso). Le "Richieste form" sono dati finti (`MOCK_RICHIESTE`) |
 | `pages/admin/AdminEventi.tsx` | Lista eventi (clic sul titolo → modale QR ingresso/uscita in PNG; colonna "Aperto a"), `EventoForm` (riusato da AdminHomepage), materiali, notifiche broadcast, gestione iscrizioni e attività QR, export CSV |
 | `pages/admin/AdminCandidature.tsx` | Iscrizioni eventi (con controllo posti) e candidature lavoro (sola lettura) |
+| `pages/admin/CellaIstituto.tsx` | Colonna "Istituto" delle tabelle admin (studenti, iscrizioni, attività, candidature): istituto e sotto il tipo di studente (e il corso, nella lista studenti) |
 | `pages/admin/CampoApertoA.tsx` | Campo "Aperto a" (Tutti / Solo superiori / Solo università) del form evento in `AdminEventi` |
 | `pages/admin/CambiaStatoIscrizione.tsx` | Finestra "Cambia stato dell'iscrizione" (accettata / in attesa / rifiutata) per le iscrizioni già accettate o rifiutate (quelle in attesa hanno ✓ e ✗), usata da `AdminCandidature` e dalla lista iscrizioni di `AdminEventi` |
 | `pages/admin/AdminJobPost.tsx` | Lista job post |
@@ -92,6 +93,7 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
 | `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
+| `lib/csv.ts` | `scaricaCsv`: export CSV admin con valori tra virgolette e BOM per Excel. Usato dagli export di iscrizioni e attività (`AdminEventi`, `AdminCandidature`); colonne dello studente da `COLONNE_STUDENTE_CSV` / `valoriStudenteCsv` in `lib/pubblico.ts` |
 | `lib/pubblico.ts` | Pubblico delle esperienze (`events.aperto_a`) e tipo dello studente: valori, etichette, `apertaAlTipo` (chi può iscriversi, solo interfaccia), `visibileConFiltri` (filtri del catalogo). Usato da `AdminEventi`, `EsperienzePage`, `HomeDashboard` |
 | `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso), `statoIscrizioni` (aperte fino al giorno prima della scadenza o dell'inizio, con il testo per lo studente). Usato da `IMieiPage`, `EsperienzePage`, `HomeDashboard` |
 | `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
@@ -144,6 +146,7 @@ pages/
     AdminCandidature.tsx
     CambiaStatoIscrizione.tsx
     CampoApertoA.tsx
+    CellaIstituto.tsx
     AdminJobPost.tsx
     JobPostForm.tsx
     AdminBadge.tsx
@@ -164,6 +167,7 @@ lib/
   iscrizioni.ts                  # Iscrizioni: richiesta, annullamento, accettazione admin, conteggio posti
   materiali.ts                   # Materiali: bucket privato e link temporanei
   pubblico.ts                    # Pubblico delle esperienze (aperto_a) e tipo dello studente
+  csv.ts                         # Export CSV admin (virgolette, BOM)
   date.ts                        # Date in ora italiana (stato evento e iscrizioni)
   certificateGenerator.ts        # Generatore PDF attestati
 

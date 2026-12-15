@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Search, X, MessageSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { nomeTipoStudente } from '../../lib/pubblico';
 
 interface FeedbackRow {
   id: string;
@@ -11,8 +12,12 @@ interface FeedbackRow {
   first_name: string | null;
   last_name: string | null;
   school: string | null;
+  tipo_studente: string | null;
   event_name: string | null;
 }
+
+/** "Istituto · Tipo" sotto il nome dello studente. */
+const istitutoETipo = (f: FeedbackRow) => [f.school, nomeTipoStudente(f.tipo_studente)].filter(Boolean).join(' · ');
 
 function truncate(text: string, max: number) {
   return text.length > max ? text.slice(0, max).trimEnd() + '…' : text;
@@ -43,7 +48,7 @@ const FeedbackDetailModal: React.FC<{ feedback: FeedbackRow; onClose: () => void
           <h3 className="font-bold font-montserrat text-[#1F2430] text-lg">
             {[feedback.first_name, feedback.last_name].filter(Boolean).join(' ') || 'Studente'}
           </h3>
-          {feedback.school && <p className="text-xs text-gray-400 mt-0.5">{feedback.school}</p>}
+          {istitutoETipo(feedback) && <p className="text-xs text-gray-400 mt-0.5">{istitutoETipo(feedback)}</p>}
           <p className="text-sm text-orange-500 font-semibold mt-1.5">{feedback.event_name ?? 'Evento'}</p>
         </div>
         <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors shrink-0">
@@ -88,7 +93,7 @@ export const AdminFeedbackList: React.FC<{ onBack: () => void }> = ({ onBack }) 
   useEffect(() => {
     supabase
       .from('feedback_eventi')
-      .select('id, rating, positivo, miglioramento, created_at, profiles(first_name, last_name, school), events(name)')
+      .select('id, rating, positivo, miglioramento, created_at, profiles(first_name, last_name, school, tipo_studente), events(name)')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         setFeedback((data ?? []).map((r: any) => ({
@@ -100,6 +105,7 @@ export const AdminFeedbackList: React.FC<{ onBack: () => void }> = ({ onBack }) 
           first_name: r.profiles?.first_name ?? null,
           last_name: r.profiles?.last_name ?? null,
           school: r.profiles?.school ?? null,
+          tipo_studente: r.profiles?.tipo_studente ?? null,
           event_name: r.events?.name ?? null,
         })));
         setLoading(false);
@@ -161,7 +167,7 @@ export const AdminFeedbackList: React.FC<{ onBack: () => void }> = ({ onBack }) 
                     <p className="text-sm font-medium text-[#1F2430]">
                       {[f.first_name, f.last_name].filter(Boolean).join(' ') || '—'}
                     </p>
-                    {f.school && <p className="text-xs text-gray-400">{f.school}</p>}
+                    {istitutoETipo(f) && <p className="text-xs text-gray-400">{istitutoETipo(f)}</p>}
                   </td>
                   <td className="px-6 py-3 text-sm text-gray-500">{f.event_name ?? '—'}</td>
                   <td className="px-6 py-3">
