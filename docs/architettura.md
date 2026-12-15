@@ -28,8 +28,9 @@ Navigazione a stati interni, mobile-first.
 | `AziendePage.tsx` | Dettaglio azienda — aperta solo da `JobPage` |
 | `BadgeSection.tsx` | Badge ottenuti dello studente |
 | `BadgeModal.tsx` | Dettaglio badge |
-| `ProfileSettingsPage.tsx` | Schede: Account (imposta `profile_completed_at` e chiama RPC `notify_profile_completed` quando bio, città e almeno un interesse sono compilati), Attività, Sicurezza, Visibilità e Privacy (export CSV, eliminazione account via RPC `delete_user`) |
+| `ProfileSettingsPage.tsx` | Schede: Account (percorso di studio in `PercorsoStudio.tsx`; imposta `profile_completed_at` e chiama RPC `notify_profile_completed` quando bio, città e almeno un interesse sono compilati), Attività, Sicurezza, Visibilità e Privacy (export CSV, eliminazione account via RPC `delete_user`) |
 | `Registrazione.tsx` | Registrazione in due passi (scelta superiori / università, poi form); usata da `App.tsx`, che chiama `auth.signUp` |
+| `PercorsoStudio.tsx` | Blocco "Percorso di studio" della scheda Account del profilo: tipo (superiori / università), istituto e corso di laurea, modificabili; passando alle superiori svuota il corso (vincolo nel DB) |
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |
