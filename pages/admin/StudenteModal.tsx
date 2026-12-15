@@ -95,8 +95,19 @@ const DatiUtenteTab: React.FC<{
     setDraftAltro(istituto.altro);
   };
   const draftSchool = componiIstituto(draftScelta, draftAltro);
-  // Se il tipo cambia, l'istituto va scelto prima di salvare.
-  const mancaIstituto = draftTipo !== tipoAttuale && draftSchool === '';
+  // Stesse regole del profilo studente (PercorsoStudio): istituto sempre indicato e,
+  // per gli universitari, corso di laurea. Unica eccezione: uno studente che non aveva
+  // l'istituto si può salvare senza (per modificargli altri dati), finché non cambia tipo.
+  const avevaIstituto = !!student.school?.trim();
+  const tipoCambiato  = draftTipo !== tipoAttuale;
+  const mancaIstituto = draftSchool === '' && (avevaIstituto || tipoCambiato);
+  const mancaCorso    = draftTipo === 'universita' && draftCorso.trim() === '';
+  const avvisi = [
+    mancaIstituto && (tipoCambiato
+      ? 'Hai cambiato il tipo: scegli il nuovo istituto.'
+      : 'Indica l\'istituto (con "Altro" scrivi il nome).'),
+    mancaCorso && 'Inserisci il corso di laurea.',
+  ].filter(Boolean) as string[];
 
   const addInterest = () => {
     const val = interestInput.trim();
@@ -106,7 +117,7 @@ const DatiUtenteTab: React.FC<{
   };
 
   const handleSave = async () => {
-    if (mancaIstituto) return;
+    if (avvisi.length > 0) return;
     setSaving(true);
     const changes = {
       first_name: draftFirstName.trim(),
@@ -114,7 +125,7 @@ const DatiUtenteTab: React.FC<{
       school:     draftSchool,
       tipo_studente: draftTipo,
       // Il corso esiste solo per gli universitari (vincolo profiles_corso_solo_universita).
-      corso_laurea:  draftTipo === 'universita' ? (draftCorso.trim() || null) : null,
+      corso_laurea:  draftTipo === 'universita' ? draftCorso.trim() : null,
       dob:        draftDob || null,
       bio:        draftBio.trim(),
       interests:  draftInterests,
@@ -207,16 +218,16 @@ const DatiUtenteTab: React.FC<{
             </button>
           </div>
         </div>
-        {mancaIstituto && (
-          <p className="text-sm text-orange-600 bg-orange-50 rounded-xl px-3 py-2">
-            Hai cambiato il tipo: scegli il nuovo istituto prima di salvare.
-          </p>
+        {avvisi.length > 0 && (
+          <div className="text-sm text-orange-600 bg-orange-50 rounded-xl px-3 py-2 space-y-0.5">
+            {avvisi.map(a => <p key={a}>{a}</p>)}
+          </div>
         )}
         {erroreSalvataggio && (
           <p className="text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2">{erroreSalvataggio}</p>
         )}
         <div className="flex gap-3 pt-2">
-          <button onClick={handleSave} disabled={saving || mancaIstituto}
+          <button onClick={handleSave} disabled={saving || avvisi.length > 0}
             className="px-5 py-2.5 rounded-xl bg-[#F0813C] text-white text-sm font-bold hover:bg-orange-500 transition-colors disabled:opacity-50">
             {saving ? 'Salvo...' : 'Salva'}
           </button>
