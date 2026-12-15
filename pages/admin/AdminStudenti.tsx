@@ -65,8 +65,14 @@ export const AdminStudenti: React.FC = () => {
     setLoading(false);
   };
 
-  // Lista istituti unici per il filtro
-  const scuole = [...new Set(students.map(s => s.school).filter(Boolean))].sort();
+  // Istituti per il filtro: solo quelli presenti tra gli studenti e, se il Tipo è scelto,
+  // solo gli istituti di quel tipo (niente licei con "Università" e viceversa).
+  const scuole = [...new Set(
+    students
+      .filter(s => !filterTipo || s.tipo_studente === filterTipo)
+      .map(s => s.school)
+      .filter(Boolean)
+  )].sort();
   // Lista anni di nascita unici
   const anni = [...new Set(
     students.map(s => s.dob ? new Date(s.dob).getFullYear().toString() : null).filter(Boolean)
@@ -113,7 +119,7 @@ export const AdminStudenti: React.FC = () => {
           <select
             className="appearance-none bg-white border border-gray-100 rounded-xl px-4 py-2.5 pr-8 text-sm text-gray-400 outline-none cursor-pointer"
             value={filterTipo}
-            onChange={e => setFilterTipo(e.target.value)}
+            onChange={e => { setFilterTipo(e.target.value); setFilterScuola(''); }}
           >
             <option value="">Tipo...</option>
             <option value="superiori">Superiori</option>
