@@ -84,6 +84,18 @@ Caso tipico: lo studente arriva alle 9:00 ma scansiona il QR d'ingresso alle 10:
 
 ---
 
+## Disattivazione delle aziende — decisa il 15/12/2026, da fare dopo gli universitari
+
+Oggi nell'app non si può eliminare un'azienda (solo da Supabase: per gli script, `events.azienda_id` diventa NULL e `job_positions` viene cancellata a cascata, con le candidature; da verificare sul DB vero). Lo stato `disattivo` esiste ma è un interruttore nascosto nella scheda azienda → "Accesso", descritto come accesso al portale (fermo); oggi toglie l'azienda solo dall'elenco aziende degli studenti, mentre le sue offerte restano visibili in Job.
+
+**Decisioni**
+- "Rimuovere" un'azienda = **disattivarla**, non eliminarla: pulsante **"Disattiva" / "Riattiva"** visibile in Admin → Aziende (e nella scheda azienda, con una descrizione corretta al posto di "accesso alla piattaforma").
+- L'azienda resta nel database: **gli eventi non vengono toccati** (conclusi e futuri), continuano a mostrarne il nome.
+- Le sue **posizioni lavorative attive passano a `chiuso`**: spariscono dalla sezione Job degli studenti, restano nell'admin con le candidature; se l'azienda viene riattivata l'admin può riaprirle a mano. Le bozze restano bozze.
+- Da valutare in implementazione: chiusura delle offerte nello stesso passaggio della disattivazione (funzione o trigger nel DB, così non resta a metà), finestra di conferma che dice quante offerte verranno chiuse.
+
+---
+
 ## Fatto
 
 1. **Glossario e regole di dominio** (grilling, Q1–Q30): [GLOSSARY.md](../GLOSSARY.md), [da-definire.md](da-definire.md), [problemi-noti.md](problemi-noti.md).
