@@ -89,7 +89,7 @@ Caso tipico: lo studente arriva alle 9:00 ma scansiona il QR d'ingresso alle 10:
 Oggi nell'app non si può eliminare un'azienda (solo da Supabase: per gli script, `events.azienda_id` diventa NULL e `job_positions` viene cancellata a cascata, con le candidature; da verificare sul DB vero). Lo stato `disattivo` esiste ma è un interruttore nascosto nella scheda azienda → "Accesso", descritto come accesso al portale (fermo); oggi toglie l'azienda solo dall'elenco aziende degli studenti, mentre le sue offerte restano visibili in Job.
 
 **Decisioni**
-- "Rimuovere" un'azienda = **disattivarla**, non eliminarla: pulsante **"Disattiva" / "Riattiva"** visibile in Admin → Aziende (e nella scheda azienda, con una descrizione corretta al posto di "accesso alla piattaforma").
+- "Rimuovere" un'azienda = **disattivarla**, non eliminarla, con l'interruttore che esiste già (scheda azienda → "Accesso" → "Stato accesso"): **nessun pulsante nuovo** (deciso dall'utente). Da cambiare la descrizione ("Attiva o disattiva l'accesso alla piattaforma" si riferisce al portale fermo) e aggiungere una conferma prima di spegnerlo. Nota: la lista "Ultimi accessi" sotto l'interruttore è finta (date fisse nel codice).
 - L'azienda resta nel database: **gli eventi non vengono toccati** (conclusi e futuri), continuano a mostrarne il nome.
 - Le sue **posizioni lavorative attive passano a `chiuso`**: spariscono dalla sezione Job degli studenti, restano nell'admin con le candidature; se l'azienda viene riattivata l'admin può riaprirle a mano. Le bozze restano bozze.
 - Da valutare in implementazione: chiusura delle offerte nello stesso passaggio della disattivazione (funzione o trigger nel DB, così non resta a metà), finestra di conferma che dice quante offerte verranno chiuse.
