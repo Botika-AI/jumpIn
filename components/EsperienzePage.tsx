@@ -7,6 +7,9 @@ import { caricaMateriali } from '../lib/materiali';
 import { MaterialiVuoti } from './MaterialiVuoti';
 import { statoEvento, statoIscrizioni } from '../lib/date';
 import { generateCertificatePDF } from '../lib/certificateGenerator';
+import { TipoStudente } from '../types';
+import { ApertoA, apertaAlTipo, leggiApertoA, leggiTipoStudente, testoRiservata, visibileConFiltri } from '../lib/pubblico';
+import { EtichettaPubblico } from './EtichettaPubblico';
 
 interface Evento {
   id: string;
@@ -24,6 +27,7 @@ interface Evento {
   requisiti: string | null;
   max_partecipanti: number | null;
   scadenza_candidature: string | null;
+  aperto_a: string | null;
 }
 
 interface Iscrizione {
@@ -74,9 +78,10 @@ const EventoCard: React.FC<{
   ev: Evento;
   iscrizione: Iscrizione | undefined;
   accettati: number;
+  tipoStudente: TipoStudente;
   onDetail: () => void;
   onEnroll: () => void;
-}> = ({ ev, iscrizione, accettati, onDetail, onEnroll }) => {
+}> = ({ ev, iscrizione, accettati, tipoStudente, onDetail, onEnroll }) => {
   const isAttesa    = iscrizione?.stato === 'in_attesa';
   const isAccettata = iscrizione?.stato === 'accettata';
   const isRifiutata = iscrizione?.stato === 'rifiutata';
@@ -85,6 +90,8 @@ const EventoCard: React.FC<{
   const isConcluso = statoEvento(ev) === 'concluso';
   const statoIsc = statoIscrizioni(ev);
   const isFull = ev.max_partecipanti != null && accettati >= ev.max_partecipanti;
+  const apertoA: ApertoA = leggiApertoA(ev.aperto_a);
+  const riservata = !apertaAlTipo(apertoA, tipoStudente);
 
   const badgeLabel = isAccettata ? 'Confermato' : isAttesa ? 'In attesa' : isRifiutata ? 'Rifiutato' : null;
   const badgeStyle = isAccettata ? 'bg-green-50 text-green-600' : isAttesa ? 'bg-orange-50 text-orange-500' : 'bg-red-50 text-red-500';
@@ -104,14 +111,13 @@ const EventoCard: React.FC<{
         {ev.breve_descrizione || ev.descrizione || ''}
       </p>
 
-      {/* Tags */}
-      {ev.tags?.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {ev.tags.slice(0, 3).map(t => (
-            <span key={t} className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-400">{t}</span>
-          ))}
-        </div>
-      )}
+      {/* Pubblico + tags */}
+      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+        <EtichettaPubblico apertoA={apertoA} />
+        {(ev.tags ?? []).slice(0, 3).map(t => (
+          <span key={t} className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-400">{t}</span>
+        ))}
+      </div>
 
       {/* Data + location + partecipanti */}
       <div className="flex items-center gap-2.5 text-xs text-gray-400 font-medium mb-4 flex-nowrap">
@@ -146,6 +152,8 @@ const EventoCard: React.FC<{
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Iscrizioni chiuse</span>
         ) : isFull ? (
           <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">Posti esauriti</span>
+        ) : riservata ? (
+          <span className="flex-1 py-2.5 text-sm font-semibold text-gray-400 text-center">{testoRiservata(apertoA)}</span>
         ) : (
           <button onClick={onEnroll} className="flex-1 py-2.5 rounded-xl btn-primary-liquid text-sm font-bold">
             Partecipa
@@ -173,10 +181,13 @@ const EventoDetail: React.FC<{
   ev: Evento;
   iscrizione: Iscrizione | undefined;
   accettati: number;
+  tipoStudente: TipoStudente;
   onEnroll: () => void;
   onCancel: () => void;
   onBack: () => void;
-}> = ({ ev, iscrizione, accettati, onEnroll, onCancel, onBack }) => {
+}> = ({ ev, iscrizione, accettati, tipoStudente, onEnroll, onCancel, onBack }) => {
+  const apertoA: ApertoA = leggiApertoA(ev.aperto_a);
+  const riservata = !apertaAlTipo(apertoA, tipoStudente);
   const [tab, setTab] = useState<'dettagli' | 'materiali'>('dettagli');
   const [materiali, setMateriali] = useState<{ id: string; titolo: string; tipo: string; url: string }[]>([]);
   const [certificato, setCertificato] = useState<CertificatoTemplate | null>(null);
@@ -328,6 +339,9 @@ const EventoDetail: React.FC<{
               <Clock size={11} className="shrink-0" />{statoIsc.etichetta}
             </p>
           )}
+          <div className="mt-2">
+            <EtichettaPubblico apertoA={apertoA} />
+          </div>
         </div>
 
       </div>
@@ -481,6 +495,16 @@ const EventoDetail: React.FC<{
                 {!statoIsc.aperte ? 'Iscrizioni chiuse' : 'Posti esauriti'}
               </span>
             </>
+          ) : riservata ? (
+            <>
+              <button onClick={onBack}
+                className="flex-1 py-3.5 rounded-2xl border-2 border-gray-200 font-bold text-sm text-gray-500 active:bg-gray-50 transition-all">
+                Indietro
+              </button>
+              <span className="flex-1 py-3.5 rounded-2xl bg-gray-100 font-bold text-sm text-gray-400 text-center">
+                {testoRiservata(apertoA)}
+              </span>
+            </>
           ) : (
             <>
               <button onClick={onBack}
@@ -502,12 +526,17 @@ const EventoDetail: React.FC<{
 
 // ── Pagina principale ─────────────────────────────────────────────────────────
 interface EsperienzePageProps {
+  /** Tipo dello studente (profiles.tipo_studente): filtro iniziale e "Riservata a…". */
+  tipoStudente?: TipoStudente;
   onDetailChange?: (isDetail: boolean) => void;
   initialEventId?: string;
   onBackFromInitial?: () => void;
 }
 
-export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, initialEventId, onBackFromInitial }) => {
+export const EsperienzePage: React.FC<EsperienzePageProps> = ({ tipoStudente, onDetailChange, initialEventId, onBackFromInitial }) => {
+  const tipo = leggiTipoStudente(tipoStudente);
+  // All'apertura è attivo solo il filtro del tipo dello studente (decisione del 15/12/2026).
+  const [filtri, setFiltri]             = useState<Set<TipoStudente>>(() => new Set([tipo]));
   const [eventi, setEventi]             = useState<Evento[]>([]);
   const [iscrizioni, setIscrizioni]     = useState<Iscrizione[]>([]);
   const [acceptedCounts, setAcceptedCounts] = useState<Record<string, number>>({});
@@ -569,6 +598,11 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
   };
 
   const handleEnroll = async (ev: Evento) => {
+    const apertoA = leggiApertoA(ev.aperto_a);
+    if (!apertaAlTipo(apertoA, tipo)) {
+      showToast(testoRiservata(apertoA), true);
+      return;
+    }
     if (ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti) {
       showToast('Posti esauriti per questo evento', true);
       return;
@@ -600,10 +634,19 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
     showToast('Iscrizione cancellata');
   };
 
+  const toggleFiltro = (t: TipoStudente) =>
+    setFiltri(prev => {
+      const next = new Set(prev);
+      if (next.has(t)) next.delete(t); else next.add(t);
+      return next;
+    });
+
   const filtered = eventi.filter(ev =>
-    !search ||
-    ev.name.toLowerCase().includes(search.toLowerCase()) ||
-    (ev.tags ?? []).some((t: string) => t.toLowerCase().includes(search.toLowerCase()))
+    visibileConFiltri(leggiApertoA(ev.aperto_a), filtri) && (
+      !search ||
+      ev.name.toLowerCase().includes(search.toLowerCase()) ||
+      (ev.tags ?? []).some((t: string) => t.toLowerCase().includes(search.toLowerCase()))
+    )
   );
 
   if (initialEventId && !selectedEv && loading) {
@@ -631,6 +674,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
           ev={selectedEv}
           iscrizione={iscrizioni.find(i => i.event_id === selectedEv.id)}
           accettati={acceptedCounts[selectedEv.id] ?? 0}
+          tipoStudente={tipo}
           onEnroll={() => handleEnroll(selectedEv)}
           onCancel={() => setConfirmCancel(selectedEv)}
           onBack={closeDetail}
@@ -643,10 +687,25 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
                 <h1 className="text-xl font-bold font-montserrat text-gray-900">Esperienze</h1>
                 <p className="text-xs text-gray-400 mt-0.5">Impara. Cresci. Divertiti.</p>
               </div>
-              <div className="relative mb-4">
+              <div className="relative mb-3">
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 <input type="text" placeholder="Cerca..." value={search} onChange={e => setSearch(e.target.value)}
                   className="w-full pl-9 pr-4 py-2.5 rounded-2xl glass-input text-sm" />
+              </div>
+              {/* Filtri per pubblico: attivabili e disattivabili */}
+              <div className="flex items-center gap-2 mb-3">
+                {(['superiori', 'universita'] as TipoStudente[]).map(t => {
+                  const attivo = filtri.has(t);
+                  return (
+                    <button key={t} type="button" aria-pressed={attivo} onClick={() => toggleFiltro(t)}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                        attivo ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-500 border-gray-200 hover:border-orange-300'
+                      }`}>
+                      {attivo && <CheckCircle2 size={12} className="shrink-0" />}
+                      {t === 'universita' ? 'Università' : 'Superiori'}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             {scrolled && (
@@ -668,6 +727,7 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
                     ev={ev}
                     iscrizione={iscrizioni.find(i => i.event_id === ev.id)}
                     accettati={acceptedCounts[ev.id] ?? 0}
+                    tipoStudente={tipo}
                     onDetail={() => openDetail(ev)}
                     onEnroll={() => handleEnroll(ev)}
                   />
@@ -676,10 +736,14 @@ export const EsperienzePage: React.FC<EsperienzePageProps> = ({ onDetailChange, 
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
                 <p className="font-bold text-gray-600 font-montserrat">
-                  {eventi.length === 0 ? 'Nessun evento disponibile' : 'Nessun risultato'}
+                  {eventi.length === 0 ? 'Nessun evento disponibile' : filtri.size === 0 ? 'Nessun filtro attivo' : 'Nessun risultato'}
                 </p>
                 <p className="text-xs text-gray-400">
-                  {eventi.length === 0 ? 'Gli eventi appariranno qui una volta pubblicati.' : 'Prova a modificare la ricerca'}
+                  {eventi.length === 0
+                    ? 'Gli eventi appariranno qui una volta pubblicati.'
+                    : filtri.size === 0
+                      ? 'Attiva "Superiori" o "Università" per vedere le esperienze'
+                      : 'Prova a modificare la ricerca o i filtri'}
                 </p>
               </div>
             )}

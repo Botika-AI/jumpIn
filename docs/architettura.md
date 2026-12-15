@@ -21,8 +21,8 @@ Navigazione a stati interni, mobile-first.
 
 | Componente | Descrizione |
 |---|---|
-| `HomeDashboard.tsx` | Esperienze in evidenza (da `homepage_evidenza`), "Da non perdere" (prossimi 2 eventi pubblicati), progressi (badge X/5 e eventi completati X/3 — obiettivi fissi nel codice), ordine sezioni da `homepage_sections` |
-| `EsperienzePage.tsx` | Catalogo eventi pubblicati, ricerca, dettaglio (Dettagli + Materiali), "Partecipa" (o link esterno se `events.form_esterno`), annullamento iscrizione, download attestato |
+| `HomeDashboard.tsx` | Esperienze in evidenza (da `homepage_evidenza`), "Da non perdere" (prossimi 2 eventi pubblicati), progressi (badge X/5 e eventi completati X/3 — obiettivi fissi nel codice), ordine sezioni da `homepage_sections`. Mostra tutti gli eventi con l'etichetta del pubblico; "Partecipa" solo per quelli aperti al tipo dello studente |
+| `EsperienzePage.tsx` | Catalogo eventi pubblicati, ricerca, filtri Superiori / Università (all'apertura solo quello del tipo dello studente), etichetta del pubblico, "Riservata a…" al posto di "Partecipa" se l'evento è per l'altro gruppo, dettaglio (Dettagli + Materiali), "Partecipa" (o link esterno se `events.form_esterno`), annullamento iscrizione, download attestato |
 | `IMieiPage.tsx` | Iscrizioni per stato (In attesa / Confermata / Completato), scanner QR (`QRScanner.tsx`), registro presenze, feedback dopo evento, download attestato |
 | `JobPage.tsx` | Offerte attive; "Mi interessa" = candidatura (secondo clic la ritira); apre `AziendePage` |
 | `AziendePage.tsx` | Dettaglio azienda — aperta solo da `JobPage` |
@@ -34,6 +34,7 @@ Navigazione a stati interni, mobile-first.
 | `OnboardingInterests.tsx` | Selezione interessi e obiettivi — solo subito dopo la registrazione |
 | `QRScanner.tsx` | Overlay camera con `html5-qrcode` |
 | `CoverImage.tsx` | Copertina mostrata sempre intera (nessun ritaglio) su uno sfondo sfocato della stessa immagine; il contenitore deve avere dimensioni definite (es. `aspect-video`) |
+| `EtichettaPubblico.tsx` | Etichetta "a chi è aperta" un'esperienza (Superiori e università / Solo superiori / Solo università): catalogo, dettaglio, Home e lista eventi admin |
 | `MaterialiVuoti.tsx` | Messaggio della scheda Materiali quando non c'è nulla da mostrare, secondo lo stato dell'Iscrizione. Usato da `EsperienzePage` e `IMieiPage` |
 | `GlassCard.tsx` | Card glassmorphism riusabile |
 
@@ -52,8 +53,9 @@ Navigazione a stati interni.
 | `pages/admin/AdminAziende.tsx` | Lista aziende |
 | `pages/admin/AggiungiAzienda.tsx` | Form nuova azienda: anagrafica, piano, stato, logo e copertina, credenziali portale |
 | `pages/admin/AziendaModal.tsx` | Dettaglio azienda (schede Account, Dati Aziendali, Richieste form, Accesso). Le "Richieste form" sono dati finti (`MOCK_RICHIESTE`) |
-| `pages/admin/AdminEventi.tsx` | Lista eventi (clic sul titolo → modale QR ingresso/uscita in PNG), `EventoForm` (riusato da AdminHomepage), materiali, notifiche broadcast, gestione iscrizioni e attività QR, export CSV |
+| `pages/admin/AdminEventi.tsx` | Lista eventi (clic sul titolo → modale QR ingresso/uscita in PNG; colonna "Aperto a"), `EventoForm` (riusato da AdminHomepage), materiali, notifiche broadcast, gestione iscrizioni e attività QR, export CSV |
 | `pages/admin/AdminCandidature.tsx` | Iscrizioni eventi (con controllo posti) e candidature lavoro (sola lettura) |
+| `pages/admin/CampoApertoA.tsx` | Campo "Aperto a" (Tutti / Solo superiori / Solo università) del form evento in `AdminEventi` |
 | `pages/admin/CambiaStatoIscrizione.tsx` | Finestra "Cambia stato dell'iscrizione" (accettata / in attesa / rifiutata) per le iscrizioni già accettate o rifiutate (quelle in attesa hanno ✓ e ✗), usata da `AdminCandidature` e dalla lista iscrizioni di `AdminEventi` |
 | `pages/admin/AdminJobPost.tsx` | Lista job post |
 | `pages/admin/JobPostForm.tsx` | Form crea/modifica offerta lavoro |
@@ -90,6 +92,7 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 | `lib/supabase.ts` | Client Supabase principale — importato da tutto il codice attivo |
 | `lib/imageUtils.ts` | `resizeImage()` → webp |
 | `lib/iscrizioni.ts` | Iscrizioni: `richiediIscrizione` / `annullaIscrizione` (studente, con messaggi per i rifiuti del DB), `aggiornaStatoIscrizioni` + `notificaEsitoIscrizione` (admin: accetta una alla volta finché ci sono posti), `caricaPostiAccettati` (RPC `posti_accettati`) |
+| `lib/pubblico.ts` | Pubblico delle esperienze (`events.aperto_a`) e tipo dello studente: valori, etichette, `apertaAlTipo` (chi può iscriversi, solo interfaccia), `visibileConFiltri` (filtri del catalogo). Usato da `AdminEventi`, `EsperienzePage`, `HomeDashboard` |
 | `lib/date.ts` | Date in ora italiana come nel DB: `oggiInItalia`, `statoEvento` (futuro / in corso / concluso), `statoIscrizioni` (aperte fino al giorno prima della scadenza o dell'inizio, con il testo per lo studente). Usato da `IMieiPage`, `EsperienzePage`, `HomeDashboard` |
 | `lib/materiali.ts` | Materiali: `caricaMateriali` (studenti) e `caricaMaterialiAdmin` (anche i file non trovati), file del bucket privato `materiali` con link temporanei; `aggiungiMateriale`, `eliminaMateriale` (senza lasciare file orfani) |
 | `lib/certificateGenerator.ts` | Genera PDF attestati con `jspdf`/`pdf-lib`; placeholder: `{{nome_studente}}`, `{{cognome_studente}}`, `{{nome_scuola}}`, `{{nome_evento}}`, `{{data_emissione}}` |
@@ -102,8 +105,8 @@ Tutte le chiamate al DB usano RPC con `p_company_id`. Job Post, Candidature e Im
 App.tsx                          # Macchina a stati auth + router principale
 index.tsx                        # Entry point React
 index.html                       # Font (Inter, Montserrat), Tailwind CDN, importmap ESM
-types.ts                         # Tipi condivisi: UserProfile, JumpInEvent, Attendance, AuthState…
-constants.ts                     # RIMINI_SCHOOLS
+types.ts                         # Tipi condivisi: UserProfile, TipoStudente, JumpInEvent, Attendance, AuthState…
+constants.ts                     # RIMINI_SCHOOLS, UNIVERSITA
 vercel.json                      # SPA rewrites: tutto → index.html
 vite.config.ts                   # VITE_SUPABASE_URL/ANON_KEY → __SUPABASE_URL__/__SUPABASE_KEY__
 
@@ -117,6 +120,9 @@ components/
   BadgeSection.tsx               # Badge ottenuti
   BadgeModal.tsx                 # Dettaglio badge
   ProfileSettingsPage.tsx        # Impostazioni profilo studente
+  Registrazione.tsx              # Registrazione in due passi (superiori / università)
+  PercorsoStudio.tsx             # Profilo: tipo, istituto, corso di laurea
+  EtichettaPubblico.tsx          # Etichetta "a chi è aperta" un'esperienza
   OnboardingInterests.tsx        # Interessi e obiettivi (solo primo accesso)
   QRScanner.tsx                  # Overlay camera html5-qrcode
   CoverImage.tsx                 # Copertina evento 16:9 con fallback
@@ -137,6 +143,7 @@ pages/
     AdminEventi.tsx
     AdminCandidature.tsx
     CambiaStatoIscrizione.tsx
+    CampoApertoA.tsx
     AdminJobPost.tsx
     JobPostForm.tsx
     AdminBadge.tsx
@@ -156,6 +163,8 @@ lib/
   imageUtils.ts                  # resizeImage → webp
   iscrizioni.ts                  # Iscrizioni: richiesta, annullamento, accettazione admin, conteggio posti
   materiali.ts                   # Materiali: bucket privato e link temporanei
+  pubblico.ts                    # Pubblico delle esperienze (aperto_a) e tipo dello studente
+  date.ts                        # Date in ora italiana (stato evento e iscrizioni)
   certificateGenerator.ts        # Generatore PDF attestati
 
 supabase/

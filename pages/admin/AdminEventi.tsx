@@ -9,6 +9,9 @@ import { supabase } from '../../lib/supabase';
 import { resizeImage } from '../../lib/imageUtils';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
 import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
+import { CampoApertoA } from './CampoApertoA';
+import { EtichettaPubblico } from '../../components/EtichettaPubblico';
+import { ApertoA, leggiApertoA } from '../../lib/pubblico';
 import { caricaMaterialiAdmin, aggiungiMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -32,6 +35,7 @@ interface Evento {
   breve_descrizione: string | null;
   cosa_impari: string[];
   requisiti: string | null;
+  aperto_a: string | null;
   created_at: string;
   iscrizioni_count?: number;
 }
@@ -350,21 +354,21 @@ const EventiList: React.FC<{
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
-        <table className="w-full min-w-[720px]">
+        <table className="w-full min-w-[860px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Titolo', 'Tipo', 'Data', 'Stato', 'Iscrizioni', 'Azioni'].map(h => (
+              {['Titolo', 'Tipo', 'Aperto a', 'Data', 'Stato', 'Iscrizioni', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="py-16 text-center">
+              <tr><td colSpan={7} className="py-16 text-center">
                 <div className="w-8 h-8 rounded-full border-2 border-orange-200 border-t-orange-500 animate-spin mx-auto" />
               </td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="py-16 text-center text-sm text-gray-400">
+              <tr><td colSpan={7} className="py-16 text-center text-sm text-gray-400">
                 {eventi.length === 0
                   ? 'Nessun evento. Clicca "+ Crea nuovo evento" per iniziare.'
                   : 'Nessun risultato.'}
@@ -381,6 +385,9 @@ const EventiList: React.FC<{
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
                     {ev.tipo || '—'}
                   </span>
+                </td>
+                <td className="px-6 py-3">
+                  <EtichettaPubblico apertoA={leggiApertoA(ev.aperto_a)} />
                 </td>
                 <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">
                   {fmtDateRange(ev.event_date, ev.event_end)}
@@ -593,6 +600,7 @@ export const EventoForm: React.FC<{
     scadenza_candidature: '', max_partecipanti: '',
     tags: [] as string[],
     cosa_impari: [] as string[], requisiti: '',
+    aperto_a: 'tutti' as ApertoA,
   });
   const [coverFile, setCoverFile]       = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -616,6 +624,7 @@ export const EventoForm: React.FC<{
           max_partecipanti: e.max_partecipanti?.toString() ?? '',
           tags: e.tags ?? [],
           cosa_impari: e.cosa_impari ?? [], requisiti: e.requisiti ?? '',
+          aperto_a: leggiApertoA(e.aperto_a),
         });
         setCoverPreview(e.cover_url);
         setLoadingData(false);
@@ -702,6 +711,7 @@ export const EventoForm: React.FC<{
       tags:                 form.tags,
       cosa_impari:          form.cosa_impari,
       requisiti:            form.requisiti.trim() || null,
+      aperto_a:             form.aperto_a,
       stato,
     };
 
@@ -810,6 +820,12 @@ export const EventoForm: React.FC<{
                 {aziende.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
+          </div>
+
+          {/* Aperto a: pubblico dell'esperienza (superiori / università) */}
+          <div className="grid grid-cols-2 gap-4">
+            <CampoApertoA value={form.aperto_a} onChange={v => setForm(prev => ({ ...prev, aperto_a: v }))}
+              labelClass={labelClass} inputClass={inputClass} />
           </div>
 
           {/* Breve descrizione */}
