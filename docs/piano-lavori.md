@@ -54,7 +54,16 @@ Nuova funzione: anche gli studenti universitari possono registrarsi. **Progettat
 - **Data di nascita** obbligatoria nella registrazione anche per gli universitari. Unica eccezione: gli studenti di Gioco Zero importati (vedi sotto), che restano senza data.
 - **Studenti di Gioco Zero** (prevalentemente Bologna e San Marino): import con **script locale** che usa le funzioni admin ufficiali di Supabase (niente SQL diretto su `auth.users`/`auth.identities`: account che rischiano di non accedere). Chiave di servizio solo sul computer dell'utente, mai nel repo; il file con i dati **non va nel repo**. Account con email confermata e profilo compilato (`universita`, università in `school`, `corso_laurea`), nessuna email inviata. Il file ha nome e cognome, email, università e corso, telefono: il **telefono non si importa** (il profilo non ha il campo, minimizzazione dei dati); la **data di nascita manca** → eccezione: resta vuota, la compila l'admin dalla scheda studente se serve. Prima prova su **Development** con 1–2 account. Da fare **dopo l'attivazione di Resend**: gli studenti entrano con "Password dimenticata?" e senza SMTP personalizzato Supabase invia pochissime email all'ora.
 
-**Ordine di implementazione** (dopo il grilling, prima su Development): database → pagina di registrazione → profilo → "Aperto a" e filtri del catalogo → colonne admin ed export → Production → import Gioco Zero.
+**Ordine di implementazione** (branch `feature/universitari`, prima su Development):
+1. ✅ Database (`supabase/universitari.sql`), applicato su **Development** il 15/12.
+2. ✅ Registrazione in due passi (`components/Registrazione.tsx`), provata su Development.
+3. ✅ Profilo: "Percorso di studio" modificabile (`components/PercorsoStudio.tsx`), provato nei due sensi.
+4. ✅ "Aperto a" nel form evento e colonna nella lista admin; etichetta, filtri del catalogo e "Riservata a…" in catalogo, dettaglio e Home (`lib/pubblico.ts`). Provato il 15/12 con un universitario (riservata) e uno delle superiori (Partecipa). Nella colonna stretta "Da non perdere" l'etichetta compare solo per gli eventi riservati a un gruppo.
+5. ⏳ Colonne admin ed export: tipo (con filtro) e corso in lista Studenti, `StudenteModal` e tutti gli export CSV; tipo nelle tabelle di iscrizioni, eventi e feedback; "Scuola" → "Istituto" nell'interfaccia; controllare che una data di nascita vuota non dia problemi (export, filtro "Anno nascita").
+6. Production: query delle impronte, script, merge su `main`.
+7. Import Gioco Zero (dopo Resend).
+
+Dati di prova su **Development** da sistemare a fine lavori: account `prova.universitario.jumpin` (example.com) da eliminare; evento "Capire l'AI" modificato per le prove (date 22–23/12/2026, solo superiori, nuova scadenza).
 
 ---
 
