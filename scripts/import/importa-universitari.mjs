@@ -6,7 +6,9 @@
 //   node scripts/import/importa-universitari.mjs prod <percorso/file.csv> [--esegui] → idem su PRODUCTION
 //
 // - Il file CSV (Excel → Salva con nome → "CSV UTF-8") NON va nel repository: tenerlo fuori dal progetto.
-// - La chiave segreta (service_role) si digita quando richiesta: non sta in nessun file.
+// - La chiave segreta (service_role) non sta in nessun file: si copia da Supabase e si lancia con
+//     SUPABASE_SERVICE_ROLE_KEY="$(pbpaste)" node scripts/import/importa-universitari.mjs …
+//   (la legge dagli appunti), oppure si incolla quando il programma la chiede.
 // - Colonne usate: Nome, Cognome, Email, Ateneo, Corso di laurea. Tutte le altre sono ignorate
 //   (telefono, CV, LinkedIn, città… non si importano: minimizzazione dei dati).
 // - Gli account nascono con email confermata, senza password e senza email inviate: lo studente entra
@@ -125,7 +127,9 @@ righe.slice(1).forEach((r, i) => {
 // ── Collegamento a Supabase ──────────────────────────────────────────────────
 console.log(`\nProgetto: ${nomeAmbiente} (${URL})`);
 console.log(`Modalità: ${esegui ? 'ESECUZIONE — crea gli account' : 'prova a vuoto — non crea nulla'}\n`);
-const chiave = await chiedi('Chiave segreta service_role (non viene mostrata): ', true);
+// La chiave può arrivare dagli appunti: SUPABASE_SERVICE_ROLE_KEY="$(pbpaste)" node … (non resta nella cronologia).
+const chiave = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  || await chiedi('Chiave segreta service_role (non viene mostrata): ', true);
 if (!chiave) { console.error('Nessuna chiave inserita.'); process.exit(1); }
 const supabase = createClient(URL, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
 
