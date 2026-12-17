@@ -19,7 +19,20 @@ Migliorare l'applicazione con una revisione completa del codice, usando le skill
 
 Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-code-quality-review` si avviano **solo** se l'utente scrive il comando.
 
-## Stato all'11/12/2026 — da qui si riparte
+## ▶ DA QUI SI RIPARTE (17/12/2026)
+
+Branch attivo: **`feature/universitari`** (creato dal branch di revisione: rispetto a `main` contiene il lavoro sugli universitari, documentazione e il controllo email al pre-commit). **Non ancora pushato né unito a `main`.** Tutto committato; `.claude/settings.local.json` ha solo permessi locali dell'utente (non va committato).
+
+**Prossimo passo immediato — universitari su Production** (bloccato il 15/12 per manutenzione di Supabase Production):
+1. Controllare che Production non sia in manutenzione e che non ci siano eventi in corso.
+2. Eseguire su **PRODUCTION** (ref `rneifgkgpabasmzfhkfg`) il blocco da `BEGIN;` a `COMMIT;` di `supabase/universitari.sql` (confronto con Development già fatto il 15/12: identico). Poi la query di verifica in fondo al file. Atteso: `superiori = 31` (circa), eventi tutti `tutti`, permessi con `corso_laurea` e `tipo_studente`, trigger `true`.
+3. Spiegare il merge all'utente e, con il suo via: `npm run build`, merge di `feature/universitari` su `main`, push (Vercel pubblica).
+4. Prova sul sito pubblicato (registrazione, profilo, catalogo, admin), aggiornare `docs/database.md` (togliere ⏳ "Production") e questo file.
+5. Dopo: import degli studenti di Gioco Zero (dopo Resend), poi **correzione di ingresso e uscita** (sezione sotto), poi **disattivazione delle aziende** (sezione sotto), poi revisione dell'architettura.
+
+Modo di lavorare richiesto dall'utente: un punto alla volta, prima spiegare in parole semplici cosa si fa e aspettare il via; indicare sempre in grassetto il progetto (Development/Production) di ogni query.
+
+## Stato all'11/12/2026
 
 - **Online** ✅: secondo merge su `main` l'11/12/2026 (`defb57f`), pubblicato su Vercel: blocco C (grafica delle iscrizioni), "Cambia stato" nell'admin, correzioni della code review del 10/12. Primo merge il 09/12 (`03bca28`).
 - **Database** (Dev e Prod allineati): Fase 1 ✅ (script di ripristino cancellati il 10/12); Fase 2 ✅ voci 0, 1, 4–9, 5-bis, 10a, 10b; ⏸ voci 2–3 (badge automatico rinviato). Nessuna modifica al DB dal 09/12.
@@ -30,7 +43,7 @@ Le skill `grill-with-docs`, `improve-codebase-architecture` e `thermo-nuclear-co
 
 ---
 
-## Studenti universitari — grilling dell'11–15/12/2026 ✅ concluso (da qui si riparte: implementazione)
+## Studenti universitari — ✅ fatto e provato su Development (15/12/2026); manca Production
 
 Nuova funzione: anche gli studenti universitari possono registrarsi. **Progettata, grilling concluso il 15/12**: nessuna modifica ancora al codice né al database. Bozza cliccabile della registrazione: https://claude.ai/artifact/SwL3m7KkCmBPYZiZaJmqiB (privata). Documento per il responsabile su Drive: "JumpIn – Percorso studente e apertura agli universitari (dicembre 2026)".
 
