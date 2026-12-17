@@ -216,7 +216,7 @@ async function iscriviAllEvento() {
   const daIscrivere = conAccount.filter(s => !statoGia.has(esistenti.get(s.email)));
 
   console.log(`\nEvento: ${ev.name} (${ev.event_date}${ev.event_end && ev.event_end !== ev.event_date ? ` → ${ev.event_end}` : ''}), aperto a: ${ev.aperto_a}`);
-  console.log(`Posti: ${ev.max_partecipanti ?? 'senza limite'}   Iscrizioni accettate oggi: ${accettate ?? 0}`);
+  console.log(`Posti: ${ev.max_partecipanti ?? 'senza limite'}   Iscrizioni già accettate: ${accettate ?? 0}`);
   console.log(`\nStudenti validi nel file: ${studenti.length}   Con problemi (saltati): ${problemi.length}`);
   problemi.forEach(p => console.log(`  ✗ ${p}`));
   console.log(`Senza account su JumpIn (saltati): ${senzaAccount.length}`);
