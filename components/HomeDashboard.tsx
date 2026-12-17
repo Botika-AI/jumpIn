@@ -4,6 +4,8 @@ import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { caricaPostiAccettati, richiediIscrizione } from '../lib/iscrizioni';
 import { oggiInItalia, statoEvento, statoIscrizioni } from '../lib/date';
+import { apertaAlTipo, leggiApertoA, leggiTipoStudente, testoRiservata } from '../lib/pubblico';
+import { EtichettaPubblico } from './EtichettaPubblico';
 
 interface Evento {
   id: string;
@@ -17,6 +19,7 @@ interface Evento {
   tags: string[];
   max_partecipanti: number | null;
   scadenza_candidature: string | null;
+  aperto_a: string | null;
 }
 
 interface Iscrizione {
@@ -69,6 +72,7 @@ interface Props {
 }
 
 export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }) => {
+  const tipoStudente = leggiTipoStudente(user.tipo_studente);
   const [sectionOrder, setSectionOrder]         = useState<string[]>(DEFAULT_SECTION_ORDER);
   const [evidenzaEventi, setEvidenzaEventi]     = useState<Evento[]>([]);
   const [nonPerdereEventi, setNonPerdereEventi] = useState<Evento[]>([]);
@@ -101,7 +105,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
 
     supabase
       .from('homepage_evidenza')
-      .select('ordine, events(id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature,stato)')
+      .select('ordine, events(id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature,aperto_a,stato)')
       .order('ordine', { ascending: true })
       .then(({ data }) => {
         const evs = (data ?? [])
@@ -112,7 +116,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
       });
 
     const today = oggiInItalia();
-    supabase.from('events').select('id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature')
+    supabase.from('events').select('id,name,breve_descrizione,descrizione,event_date,event_end,location,modalita,tags,max_partecipanti,scadenza_candidature,aperto_a')
       .eq('stato', 'pubblicato').gte('event_date', today)
       .order('event_date', { ascending: true }).limit(2)
       .then(({ data }) => setNonPerdereEventi((data ?? []).map((e: any) => ({ ...e, tags: e.tags ?? [] }))));
@@ -151,7 +155,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
     }
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return;
-    const errore = await richiediIscrizione(confirmExp.id, u.id);
+    const errore = await richiediIscrizione(confirmExp, u.id, tipoStudente);
     if (errore) {
       setErroreIscrizione(errore);
       setTimeout(() => setErroreIscrizione(null), 4000);
@@ -180,6 +184,8 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
           const concluso = statoEvento(ev) === 'concluso';
           const statoIsc = statoIscrizioni(ev);
           const isFull = ev.max_partecipanti != null && (acceptedCounts[ev.id] ?? 0) >= ev.max_partecipanti;
+          const apertoA = leggiApertoA(ev.aperto_a);
+          const riservata = !apertaAlTipo(apertoA, tipoStudente);
           return (
             <div key={ev.id} onClick={() => onOpenEvent?.(ev.id)} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm cursor-pointer active:bg-gray-50 transition-colors">
               {/* Header row */}
@@ -214,6 +220,7 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
               {/* Footer row: tags + action */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex gap-1.5 flex-wrap">
+                  <EtichettaPubblico apertoA={apertoA} />
                   {ev.tags.slice(0, 3).map(tag => (
                     <span key={tag} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-500 border border-orange-100">
                       {tag}
@@ -234,6 +241,8 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                   <span className="text-xs font-bold text-gray-400 shrink-0">Iscrizioni chiuse</span>
                 ) : isFull ? (
                   <span className="text-xs font-bold text-gray-400 shrink-0">Posti esauriti</span>
+                ) : riservata ? (
+                  <span className="text-xs font-bold text-gray-400 shrink-0 text-right">{testoRiservata(apertoA)}</span>
                 ) : (
                   <button
                     onClick={e => { e.stopPropagation(); setConfirmExp(ev); }}
@@ -271,6 +280,9 @@ export const HomeDashboard: React.FC<Props> = ({ user, onNavigate, onOpenEvent }
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-gray-800 leading-tight line-clamp-2">{ev.name}</p>
                   <p className="text-[10px] text-gray-400 mt-0.5">{relativeOrDate(ev.event_date)}</p>
+                  {leggiApertoA(ev.aperto_a) !== 'tutti' && (
+                    <EtichettaPubblico apertoA={leggiApertoA(ev.aperto_a)} className="mt-1" />
+                  )}
                 </div>
               </div>
             );

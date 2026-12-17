@@ -3,6 +3,9 @@ import { Search, ArrowLeft, Check, X, Download, Calendar, Briefcase, Users, User
 import { supabase } from '../../lib/supabase';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
 import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
+import { CellaIstituto } from './CellaIstituto';
+import { scaricaCsv } from '../../lib/csv';
+import { COLONNE_STUDENTE_CSV, valoriStudenteCsv } from '../../lib/pubblico';
 
 // ── Tipi ─────────────────────────────────────────────────────────────────────
 
@@ -40,6 +43,8 @@ interface Candidatura {
     first_name: string | null;
     last_name: string | null;
     school: string | null;
+    tipo_studente: string | null;
+    corso_laurea: string | null;
     email: string;
   } | null;
 }
@@ -153,7 +158,7 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
   useEffect(() => {
     supabase
       .from('iscrizioni_eventi')
-      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, email)')
+      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, tipo_studente, corso_laurea, email)')
       .eq('event_id', entityId)
       .order('created_at', { ascending: true })
       .then(({ data }) => {
@@ -192,18 +197,14 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
   };
 
   const exportCSV = () => {
-    const header = ['Nome', 'Cognome', 'Email', 'Scuola', 'Data iscrizione', 'Stato'];
-    const rows   = candidature.map(c => [
-      c.profiles?.first_name ?? '', c.profiles?.last_name ?? '',
-      c.profiles?.email ?? '', c.profiles?.school ?? '',
-      fmt(c.created_at.split('T')[0]), c.stato,
+    scaricaCsv(`iscrizioni_${entityId}.csv`, [
+      ['Nome', 'Cognome', 'Email', ...COLONNE_STUDENTE_CSV, 'Data iscrizione', 'Stato'],
+      ...candidature.map(c => [
+        c.profiles?.first_name ?? '', c.profiles?.last_name ?? '',
+        c.profiles?.email ?? '', ...valoriStudenteCsv(c.profiles),
+        fmt(c.created_at.split('T')[0]), c.stato,
+      ]),
     ]);
-    const csv  = [header, ...rows].map(r => r.join(',')).join('\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href = url; a.download = `iscrizioni_${entityId}.csv`; a.click();
-    URL.revokeObjectURL(url);
   };
 
   const filtered = candidature.filter(c => {
@@ -295,7 +296,7 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
         <table className="w-full min-w-[700px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Studente', 'Scuola', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
+              {['Studente', 'Istituto', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -314,7 +315,7 @@ const EventoDetailView: React.FC<EventoDetailProps> = ({ entityId, titolo, nomeE
                 <td className="px-6 py-3 text-sm font-medium text-[#1F2430]">
                   {[c.profiles?.first_name, c.profiles?.last_name].filter(Boolean).join(' ') || c.profiles?.email || '—'}
                 </td>
-                <td className="px-6 py-3 text-sm text-gray-500">{c.profiles?.school || '—'}</td>
+                <td className="px-6 py-3"><CellaIstituto profilo={c.profiles} /></td>
                 <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">{fmt(c.created_at.split('T')[0])}</td>
                 <td className="px-6 py-3"><StatoCandidaturaBadge stato={c.stato} /></td>
                 <td className="px-6 py-3">
@@ -374,7 +375,7 @@ const JobDetailView: React.FC<JobDetailProps> = ({ job, onBack }) => {
   useEffect(() => {
     supabase
       .from('job_applications')
-      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, email)')
+      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, tipo_studente, corso_laurea, email)')
       .eq('job_position_id', job.id)
       .order('created_at', { ascending: true })
       .then(({ data }) => {
@@ -418,7 +419,7 @@ const JobDetailView: React.FC<JobDetailProps> = ({ job, onBack }) => {
         <table className="w-full min-w-[600px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Candidato', 'Scuola', 'Data candidatura', 'Stato', 'Azioni'].map(h => (
+              {['Candidato', 'Istituto', 'Data candidatura', 'Stato', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -444,7 +445,7 @@ const JobDetailView: React.FC<JobDetailProps> = ({ job, onBack }) => {
                     </span>
                   </div>
                 </td>
-                <td className="px-6 py-3 text-sm text-gray-500">{c.profiles?.school || '—'}</td>
+                <td className="px-6 py-3"><CellaIstituto profilo={c.profiles} /></td>
                 <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">{fmt(c.created_at.split('T')[0])}</td>
                 <td className="px-6 py-3"><CandidaturaBadge stato={c.stato} /></td>
                 <td className="px-6 py-3">

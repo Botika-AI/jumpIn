@@ -7,6 +7,9 @@ import {
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { RealBadge, BadgeModal } from './BadgeModal';
+import { PercorsoStudio } from './PercorsoStudio';
+import { scaricaCsv } from '../lib/csv';
+import { nomeTipoStudente } from '../lib/pubblico';
 
 type SettingsTab = 'account' | 'attivita' | 'sicurezza' | 'visibilita';
 type EditingField = 'nome' | 'bio' | 'citta' | 'interessi' | null;
@@ -272,12 +275,8 @@ const AccountTab: React.FC<{ user: UserProfile; onUserUpdate?: (u: Partial<UserP
 
         <Divider />
 
-        {/* Istituto scolastico — sola lettura */}
-        <FieldRow label="Istituto scolastico">
-          <p className="text-sm font-semibold text-gray-900">
-            {user.school || <span className="text-gray-400 italic text-xs font-normal">Non inserito</span>}
-          </p>
-        </FieldRow>
+        {/* Percorso di studio: tipo, istituto, corso di laurea */}
+        <PercorsoStudio user={user} onUserUpdate={onUserUpdate} onEsito={showToast} />
 
         <Divider />
 
@@ -829,23 +828,17 @@ const VisibilitaTab: React.FC<{ user: UserProfile; onLogout: () => void }> = ({ 
     const interests = Array.isArray(profile?.interests)
       ? (profile.interests as string[]).join(' | ') : '';
 
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-
-    const rows = [
-      'Nome,Cognome,Email,Scuola,DataNascita,Bio,Interessi,EventiCompletati',
+    // Stesso modulo degli export admin: valori tra virgolette, accenti giusti in Excel.
+    scaricaCsv(`jumpin_dati_${user.id.slice(0, 8)}.csv`, [
+      ['Nome', 'Cognome', 'Email', 'Tipo', 'Istituto', 'CorsoLaurea', 'DataNascita', 'Bio', 'Interessi', 'EventiCompletati'],
       [
-        esc(profile?.first_name), esc(profile?.last_name), esc(profile?.email),
-        esc(profile?.school), esc(profile?.dob),
-        esc(profile?.bio), esc(interests),
-        esc(eventiCompletati),
-      ].join(','),
-    ];
-
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = `jumpin_dati_${user.id.slice(0, 8)}.csv`; link.click();
-    URL.revokeObjectURL(url);
+        profile?.first_name, profile?.last_name, profile?.email,
+        nomeTipoStudente(profile?.tipo_studente),
+        profile?.school, profile?.corso_laurea, profile?.dob,
+        profile?.bio, interests,
+        eventiCompletati,
+      ],
+    ]);
     setExporting(false);
   };
 

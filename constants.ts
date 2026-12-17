@@ -15,6 +15,13 @@ export const RIMINI_SCHOOLS: SchoolOption[] = [
   { value: 'altro', label: 'Altro (Specifica)' },
 ];
 
+/** Università proposte nella registrazione degli studenti universitari. */
+export const UNIVERSITA: SchoolOption[] = [
+  { value: 'Università di Bologna', label: 'Università di Bologna' },
+  { value: 'Università degli Studi della Repubblica di San Marino', label: 'Università degli Studi della Repubblica di San Marino' },
+  { value: 'altro', label: 'Altra università (specifica)' },
+];
+
 export const JUMPIN_COLORS = {
   primary: '#f97316',
   secondary: '#fb923c',

@@ -39,6 +39,7 @@ ORDER BY table_name, column_name;
   - Voce 5-bis (`supabase/fase2_voce5bis_scadenza_entro_inizio*.sql`, Development e Production, 09/12/2026): le Iscrizioni chiudono comunque al più tardi il giorno prima di `event_date`, anche se `scadenza_candidature` è successiva (`LEAST(...)` nella policy `iscrizioni_insert_own`). Prova `prova-fase2-voce5-6.mjs` 13/13 su Development.
   - Voce 10 in due tempi. 10a (`fase2_voce10a_conteggio_posti.sql`): funzione `posti_accettati()`, solo numeri per evento pubblicato, eseguibile solo da autenticati. Applicata su Development e Production il 19/11/2026 (verificato: anonimo rifiutato, studente legge solo i numeri). 10b (`fase2_voce10b_togli_lettura_accettate.sql`): toglie la policy "Tutti leggono iscrizioni accettate per conteggio posti"; **solo dopo** che il codice di `EsperienzePage`/`HomeDashboard` usa `posti_accettati()` ed è online.
   - Voci 7, 8, 9 (`supabase/fase2_voce7_8_9_materiali_bozze*.sql`): Materiali leggibili solo con Iscrizione accettata; nuovo spazio privato `materiali` (percorso `{event_id}/{file}`, lettura admin o accettati, scrittura solo admin; il codice va ancora aggiornato); studenti vedono solo eventi `pubblicato`. Applicate e verificate su Development (10/10 prove) e Production il 19/11/2026.
+- **Studenti universitari** (`supabase/universitari*.sql`, 15/12/2026): ✅ applicato e verificato su **Development** il 15/12/2026; ⏳ **Production** dopo la prova dell'app. In `profiles` le colonne `tipo_studente` e `corso_laurea`, modificabili dallo studente; in `events` la colonna `aperto_a`; il trigger `handle_new_user` copia `tipo_studente` e `corso_laurea` dai metadati della registrazione. Decisioni in [piano-lavori.md](piano-lavori.md).
 - **Bug profilo e account** (`supabase/bug_profilo_admin_elimina_account*.sql`): policy `profiles_update_admin` (l'admin modifica i profili, colonne limitate come per tutti) e RPC `delete_user()` (lo studente elimina solo il proprio account; rifiutata ad admin e anonimi). Applicato e verificato su Development (9/9 prove) e Production il 19/11/2026.
 
 ---
@@ -55,7 +56,9 @@ La cartella `supabase/migrations/` contiene **solo 3 migration** e **non rappres
 | Colonna | Note |
 |---|---|
 | `id` | uuid PK, FK → `auth.users.id` |
-| `email`, `first_name`, `last_name`, `school`, `dob` | dati base |
+| `email`, `first_name`, `last_name`, `school`, `dob` | dati base. `school` contiene anche il nome dell'università; `dob` è testo e può essere vuota (studenti universitari importati) |
+| `tipo_studente` | ⏳ `superiori` (default) oppure `universita`; modificabile dallo studente |
+| `corso_laurea` | ⏳ testo libero, modificabile dallo studente. Vincolo `profiles_corso_solo_universita`: deve essere vuoto se `tipo_studente = 'superiori'` (passando alle superiori l'app lo svuota) |
 | `is_admin` | boolean, default false — si imposta **solo** dal SQL Editor: il trigger `profiles_proteggi_is_admin` blocca ogni modifica fatta dall'app |
 | `last_checkin` | timestamp ultima scansione QR |
 | `bio`, `citta` | profilo esteso |
@@ -74,6 +77,7 @@ La cartella `supabase/migrations/` contiene **solo 3 migration** e **non rappres
 | `scadenza_candidature` | nullable |
 | `azienda_id` | FK → `aziende.id`, nullable |
 | `event_date`, `event_end` | range date; "Concluso" è calcolato lato client |
+| `aperto_a` | ⏳ `tutti` (default) / `superiori` / `universita`: pubblico dell'esperienza. Solo informativo per lo studente, nessuna regola nel DB (l'admin approva ogni iscrizione) |
 
 ### `iscrizioni_eventi`
 | Colonna | Note |
@@ -175,7 +179,7 @@ Bucket `badge-icon`:
 - `auth_is_admin()` — funzione `SECURITY DEFINER` che legge `profiles.is_admin` senza ricorsione RLS. Protegge tutte le scritture admin.
 - Studenti accedono solo alle proprie righe (`profiles`, `attendances`, `iscrizioni_eventi`).
 - `profiles`: l'admin legge e modifica tutti i profili (policy `profiles_update_admin`), con le stesse colonne autorizzate.
-- `profiles`: gli utenti possono modificare **solo** le colonne `first_name, last_name, school, dob, bio, citta, interests, goals, profile_completed_at, last_checkin` (permessi per colonna). Una nuova colonna modificabile dall'app va aggiunta con `GRANT UPDATE (colonna) ON public.profiles TO authenticated`.
+- `profiles`: gli utenti possono modificare **solo** le colonne `first_name, last_name, school, dob, bio, citta, interests, goals, profile_completed_at, last_checkin` (permessi per colonna), più ⏳ `tipo_studente, corso_laurea` dopo `universitari.sql`. Una nuova colonna modificabile dall'app va aggiunta con `GRANT UPDATE (colonna) ON public.profiles TO authenticated`.
 - `iscrizioni_eventi` (studente): legge le proprie; le crea solo `in_attesa` e fino al giorno prima della scadenza (senza scadenza: prima dell'inizio dell'evento); le annulla solo se in attesa o accettate e prima dell'inizio dell'evento; nessuna modifica. Trigger `iscrizioni_controlla_posti`: posti mai superati, per tutti.
 - Vista `profiles_con_eventi`: `security_invoker = true`.
 - **Nuove funzioni**: Supabase concede in automatico l'esecuzione ad `anon` e `authenticated`. Ogni nuova funzione `SECURITY DEFINER` deve controllare chi la chiama e, se non serve all'app, va chiusa con `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon, authenticated`.

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, ChevronDown, Briefcase, ArrowLeft, User, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { CellaIstituto } from './CellaIstituto';
 import { JobPostForm } from './JobPostForm';
 
 type Stato = 'attivo' | 'bozza' | 'chiuso';
@@ -25,6 +26,7 @@ interface Candidatura {
     first_name: string | null;
     last_name: string | null;
     school: string | null;
+    tipo_studente: string | null;
     email: string;
   } | null;
 }
@@ -81,7 +83,7 @@ const CandidatureView: React.FC<{ job: JobPost; onBack: () => void }> = ({ job, 
   useEffect(() => {
     supabase
       .from('job_applications')
-      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, email)')
+      .select('id, user_id, stato, created_at, profiles(first_name, last_name, school, tipo_studente, email)')
       .eq('job_position_id', job.id)
       .order('created_at', { ascending: true })
       .then(({ data }) => {
@@ -125,7 +127,7 @@ const CandidatureView: React.FC<{ job: JobPost; onBack: () => void }> = ({ job, 
         <table className="w-full min-w-[600px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Candidato', 'Scuola', 'Data candidatura', 'Stato', 'Azioni'].map(h => (
+              {['Candidato', 'Istituto', 'Data candidatura', 'Stato', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -151,7 +153,7 @@ const CandidatureView: React.FC<{ job: JobPost; onBack: () => void }> = ({ job, 
                     </span>
                   </div>
                 </td>
-                <td className="px-6 py-3 text-sm text-gray-500">{c.profiles?.school || '—'}</td>
+                <td className="px-6 py-3"><CellaIstituto profilo={c.profiles} /></td>
                 <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">{fmt(c.created_at.split('T')[0])}</td>
                 <td className="px-6 py-3"><CandidaturaBadge stato={c.stato} /></td>
                 <td className="px-6 py-3">

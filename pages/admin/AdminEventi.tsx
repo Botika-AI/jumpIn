@@ -9,6 +9,11 @@ import { supabase } from '../../lib/supabase';
 import { resizeImage } from '../../lib/imageUtils';
 import { aggiornaStatoIscrizioni, notificaEsitoIscrizione } from '../../lib/iscrizioni';
 import { CambiaStatoIscrizione } from './CambiaStatoIscrizione';
+import { CampoApertoA } from './CampoApertoA';
+import { EtichettaPubblico } from '../../components/EtichettaPubblico';
+import { ApertoA, leggiApertoA, COLONNE_STUDENTE_CSV, valoriStudenteCsv } from '../../lib/pubblico';
+import { CellaIstituto } from './CellaIstituto';
+import { scaricaCsv } from '../../lib/csv';
 import { caricaMaterialiAdmin, aggiungiMateriale, eliminaMateriale, type Materiale } from '../../lib/materiali';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -32,6 +37,7 @@ interface Evento {
   breve_descrizione: string | null;
   cosa_impari: string[];
   requisiti: string | null;
+  aperto_a: string | null;
   created_at: string;
   iscrizioni_count?: number;
 }
@@ -49,6 +55,8 @@ interface Iscrizione {
     first_name: string | null;
     last_name: string | null;
     school: string | null;
+    tipo_studente: string | null;
+    corso_laurea: string | null;
     email: string;
   } | null;
 }
@@ -350,21 +358,21 @@ const EventiList: React.FC<{
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
-        <table className="w-full min-w-[720px]">
+        <table className="w-full min-w-[860px]">
           <thead>
             <tr className="border-b border-gray-100">
-              {['Titolo', 'Tipo', 'Data', 'Stato', 'Iscrizioni', 'Azioni'].map(h => (
+              {['Titolo', 'Tipo', 'Aperto a', 'Data', 'Stato', 'Iscrizioni', 'Azioni'].map(h => (
                 <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="py-16 text-center">
+              <tr><td colSpan={7} className="py-16 text-center">
                 <div className="w-8 h-8 rounded-full border-2 border-orange-200 border-t-orange-500 animate-spin mx-auto" />
               </td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="py-16 text-center text-sm text-gray-400">
+              <tr><td colSpan={7} className="py-16 text-center text-sm text-gray-400">
                 {eventi.length === 0
                   ? 'Nessun evento. Clicca "+ Crea nuovo evento" per iniziare.'
                   : 'Nessun risultato.'}
@@ -381,6 +389,9 @@ const EventiList: React.FC<{
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
                     {ev.tipo || '—'}
                   </span>
+                </td>
+                <td className="px-6 py-3">
+                  <EtichettaPubblico apertoA={leggiApertoA(ev.aperto_a)} />
                 </td>
                 <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">
                   {fmtDateRange(ev.event_date, ev.event_end)}
@@ -593,6 +604,7 @@ export const EventoForm: React.FC<{
     scadenza_candidature: '', max_partecipanti: '',
     tags: [] as string[],
     cosa_impari: [] as string[], requisiti: '',
+    aperto_a: 'tutti' as ApertoA,
   });
   const [coverFile, setCoverFile]       = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -616,6 +628,7 @@ export const EventoForm: React.FC<{
           max_partecipanti: e.max_partecipanti?.toString() ?? '',
           tags: e.tags ?? [],
           cosa_impari: e.cosa_impari ?? [], requisiti: e.requisiti ?? '',
+          aperto_a: leggiApertoA(e.aperto_a),
         });
         setCoverPreview(e.cover_url);
         setLoadingData(false);
@@ -702,6 +715,7 @@ export const EventoForm: React.FC<{
       tags:                 form.tags,
       cosa_impari:          form.cosa_impari,
       requisiti:            form.requisiti.trim() || null,
+      aperto_a:             form.aperto_a,
       stato,
     };
 
@@ -810,6 +824,12 @@ export const EventoForm: React.FC<{
                 {aziende.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
+          </div>
+
+          {/* Aperto a: pubblico dell'esperienza (superiori / università) */}
+          <div className="grid grid-cols-2 gap-4">
+            <CampoApertoA value={form.aperto_a} onChange={v => setForm(prev => ({ ...prev, aperto_a: v }))}
+              labelClass={labelClass} inputClass={inputClass} />
           </div>
 
           {/* Breve descrizione */}
@@ -1112,7 +1132,7 @@ const IscrizioniView: React.FC<{
     Promise.all([
       supabase
         .from('iscrizioni_eventi')
-        .select('id, event_id, user_id, stato, created_at, profiles(first_name, last_name, school, email)')
+        .select('id, event_id, user_id, stato, created_at, profiles(first_name, last_name, school, tipo_studente, corso_laurea, email)')
         .eq('event_id', eventId)
         .order('created_at', { ascending: true }),
       supabase
@@ -1186,43 +1206,33 @@ const IscrizioniView: React.FC<{
   };
 
   const exportCSV = () => {
-    const rows = [
-      ['Nome', 'Cognome', 'Email', 'Scuola', 'Data iscrizione', 'Stato'],
+    scaricaCsv(`iscrizioni_${nomeEvento.replace(/\s+/g, '_')}.csv`, [
+      ['Nome', 'Cognome', 'Email', ...COLONNE_STUDENTE_CSV, 'Data iscrizione', 'Stato'],
       ...iscrizioni.map(c => [
         c.profiles?.first_name ?? '', c.profiles?.last_name ?? '',
-        c.profiles?.email ?? '', c.profiles?.school ?? '',
+        c.profiles?.email ?? '', ...valoriStudenteCsv(c.profiles),
         new Date(c.created_at).toLocaleDateString('it-IT'), c.stato,
       ]),
-    ];
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = `iscrizioni_${nomeEvento.replace(/\s+/g, '_')}.csv`;
-    a.click();
+    ]);
   };
 
   const exportAttivitaCSV = () => {
     const fmtTime = (ts: string) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const fmtDate = (ts: string) => new Date(ts).toLocaleDateString('it-IT');
-    const rows = [
-      ['Nome', 'Cognome', 'Email', 'Scuola', 'Data', 'Orario Check-in', 'Orario Check-out'],
+    scaricaCsv(`attivita_${nomeEvento.replace(/\s+/g, '_')}.csv`, [
+      ['Nome', 'Cognome', 'Email', ...COLONNE_STUDENTE_CSV, 'Data', 'Orario Check-in', 'Orario Check-out'],
       ...attivitaRows
         .filter(r => r.checkin !== null)
         .map(r => [
           r.iscrizione.profiles?.first_name ?? '',
           r.iscrizione.profiles?.last_name ?? '',
           r.iscrizione.profiles?.email ?? '',
-          r.iscrizione.profiles?.school ?? '',
+          ...valoriStudenteCsv(r.iscrizione.profiles),
           r.checkin ? fmtDate(r.checkin.scanned_at) : '',
           r.checkin ? fmtTime(r.checkin.scanned_at) : '--',
           r.checkout ? fmtTime(r.checkout.scanned_at) : '--',
         ]),
-    ];
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = `attivita_${nomeEvento.replace(/\s+/g, '_')}.csv`;
-    a.click();
+    ]);
   };
 
   if (loading) return (
@@ -1329,7 +1339,7 @@ const IscrizioniView: React.FC<{
             <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="border-b border-gray-100">
-                  {['Studente', 'Scuola', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
+                  {['Studente', 'Istituto', 'Data iscrizione', 'Stato', 'Azioni'].map(h => (
                     <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -1342,7 +1352,7 @@ const IscrizioniView: React.FC<{
                     <td className="px-6 py-3 text-sm font-medium text-[#1F2430]">
                       {c.profiles?.first_name} {c.profiles?.last_name}
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-500">{c.profiles?.school || '—'}</td>
+                    <td className="px-6 py-3"><CellaIstituto profilo={c.profiles} /></td>
                     <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">
                       {new Date(c.created_at).toLocaleDateString('it-IT')}
                     </td>
@@ -1421,7 +1431,7 @@ const IscrizioniView: React.FC<{
             <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="border-b border-gray-100">
-                  {['Studente', 'Scuola', 'Stato Presenza (Oggi)', 'Check-in (Oggi)', 'Check-out (Oggi)', 'Azioni (Attività)'].map(h => (
+                  {['Studente', 'Istituto', 'Stato Presenza (Oggi)', 'Check-in (Oggi)', 'Check-out (Oggi)', 'Azioni (Attività)'].map(h => (
                     <th key={h} className="text-left px-6 py-4 text-sm font-bold text-[#1F2430] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -1439,7 +1449,7 @@ const IscrizioniView: React.FC<{
                       <td className="px-6 py-3 text-sm font-medium text-[#1F2430]">
                         {r.iscrizione.profiles?.first_name} {r.iscrizione.profiles?.last_name}
                       </td>
-                      <td className="px-6 py-3 text-sm text-gray-500">{r.iscrizione.profiles?.school || '—'}</td>
+                      <td className="px-6 py-3"><CellaIstituto profilo={r.iscrizione.profiles} /></td>
                       <td className="px-6 py-3">
                         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                           r.statoAtt === 'presente'

@@ -209,7 +209,7 @@ export const AppShell: React.FC<Props> = ({ user, onLogout, onUserUpdate }) => {
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto" style={{ paddingBottom: '64px' }}>
         {activeSection === 'home'       && <HomeDashboard user={user} onNavigate={navigate} onOpenEvent={handleOpenEvent} />}
-        {activeSection === 'esperienze' && <EsperienzePage onDetailChange={setIsInDetail} initialEventId={pendingEventId} onBackFromInitial={handleBackFromEvent} />}
+        {activeSection === 'esperienze' && <EsperienzePage tipoStudente={user.tipo_studente} onDetailChange={setIsInDetail} initialEventId={pendingEventId} onBackFromInitial={handleBackFromEvent} />}
         {activeSection === 'eventi'     && <IMieiPage user={user} onNavigate={navigate} onDetailChange={setIsInDetail} />}
         {activeSection === 'aziende'    && <AziendePage onDetailChange={setIsInDetail} onOpenJobsForCompany={handleOpenJobsForCompany} initialCompanyId={pendingCompanyId} onBackFromInitial={handleBackFromCompany} />}
         {activeSection === 'badge'      && <BadgeSection userId={user.id} />}
