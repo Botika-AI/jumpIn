@@ -46,6 +46,10 @@ Oggi non servono a nulla di concreto. Gli obiettivi (`profiles.goals`) vengono s
 
 Con l'apertura agli universitari, `{{nome_scuola}}` stamperà il nome dell'università. Da decidere se basta, o se servono testi o modelli diversi per gli universitari (rinviato il 15/12/2026).
 
+## Notifiche anche via email
+
+Oggi le notifiche (iscrizione accettata, badge…) si vedono solo dentro l'app; Resend spedisce solo il recupero password. Inviarle anche per email richiede codice sul server (es. Edge Function). Rinviato il 17/12/2026.
+
 ## Notifiche mirate
 
 Oggi le notifiche dell'admin vanno a tutti. Con gli universitari potrebbe servire inviarle a un solo gruppo (superiori o università). Rinviato il 15/12/2026.

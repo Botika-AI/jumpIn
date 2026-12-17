@@ -176,6 +176,7 @@ lib/
 supabase/
   *.sql                          # ~25 script manuali applicati a mano
   migrations/                    # Solo 3 migration — NON rappresenta lo schema reale
+  email-templates/               # Testi delle email di Supabase Auth, incollati a mano su Dev e Prod (oggi: recupero-password.html)
   schema.sql                     # Vecchia istantanea — non aggiornare
   schema_complete.sql            # Vecchia istantanea — non aggiornare
 
