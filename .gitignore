@@ -25,3 +25,8 @@ Thumbs.db
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# Dati personali (es. file di import degli studenti): mai nel repository
+*.csv
+*.xlsx
+*.xls
