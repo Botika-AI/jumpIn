@@ -4,6 +4,8 @@
 //   node scripts/import/importa-universitari.mjs dev  <percorso/file.csv>            → prova a vuoto su Development
 //   node scripts/import/importa-universitari.mjs dev  <percorso/file.csv> --esegui   → crea gli account su Development
 //   node scripts/import/importa-universitari.mjs prod <percorso/file.csv> [--esegui] → idem su PRODUCTION
+//   … <file.csv> --evento <event_id> [--esegui] → NON crea account: iscrive all'evento (stato 'accettata')
+//     gli studenti del file che hanno già un account. Salta chi è già iscritto. Nessuna email né notifica.
 //
 // - Il file CSV (Excel → Salva con nome → "CSV UTF-8") NON va nel repository: tenerlo fuori dal progetto.
 // - La chiave segreta (service_role) non sta in nessun file: si copia da Supabase e si lancia con
@@ -25,8 +27,10 @@ const UNIRSM = 'Università degli Studi della Repubblica di San Marino';
 // ── Argomenti ────────────────────────────────────────────────────────────────
 const [ambiente, percorsoCsv, ...altri] = process.argv.slice(2);
 const esegui = altri.includes('--esegui');
-if (!['dev', 'prod'].includes(ambiente) || !percorsoCsv) {
-  console.error('Uso: node scripts/import/importa-universitari.mjs dev|prod <file.csv> [--esegui]');
+const iEvento = altri.indexOf('--evento');
+const eventoId = iEvento >= 0 ? altri[iEvento + 1] : null;
+if (!['dev', 'prod'].includes(ambiente) || !percorsoCsv || (iEvento >= 0 && !eventoId)) {
+  console.error('Uso: node scripts/import/importa-universitari.mjs dev|prod <file.csv> [--evento <event_id>] [--esegui]');
   process.exit(1);
 }
 
@@ -126,20 +130,22 @@ righe.slice(1).forEach((r, i) => {
 
 // ── Collegamento a Supabase ──────────────────────────────────────────────────
 console.log(`\nProgetto: ${nomeAmbiente} (${URL})`);
-console.log(`Modalità: ${esegui ? 'ESECUZIONE — crea gli account' : 'prova a vuoto — non crea nulla'}\n`);
+const cosa = eventoId ? `iscrive all'evento ${eventoId}` : 'crea gli account';
+console.log(`Modalità: ${esegui ? `ESECUZIONE — ${cosa}` : `prova a vuoto (${cosa}) — non cambia nulla`}\n`);
 // La chiave può arrivare dagli appunti: SUPABASE_SERVICE_ROLE_KEY="$(pbpaste)" node … (non resta nella cronologia).
 const chiave = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   || await chiedi('Chiave segreta service_role (non viene mostrata): ', true);
 if (!chiave) { console.error('Nessuna chiave inserita.'); process.exit(1); }
 const supabase = createClient(URL, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const esistenti = new Set();
+const esistenti = new Map(); // email → id dell'account
 for (let page = 1; ; page++) {
   const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
   if (error) { console.error(`Errore di collegamento (chiave o progetto sbagliati?): ${error.message}`); process.exit(1); }
-  data.users.forEach(u => u.email && esistenti.add(u.email.toLowerCase()));
+  data.users.forEach(u => u.email && esistenti.set(u.email.toLowerCase(), u.id));
   if (data.users.length < 1000) break;
 }
+if (eventoId) await iscriviAllEvento(); // termina il programma
 const daCreare = studenti.filter(s => !esistenti.has(s.email));
 const giaPresenti = studenti.filter(s => esistenti.has(s.email));
 
@@ -187,4 +193,58 @@ if (idCreati.length) {
     const ok = data.filter(p => p.tipo_studente === 'universita' && p.corso_laurea && p.school).length;
     console.log(`Verifica profili: ${ok}/${idCreati.length} universitari con ateneo e corso.`);
   }
+}
+
+// ── Iscrizione all'evento (--evento) ─────────────────────────────────────────
+// Inserisce righe in iscrizioni_eventi con stato 'accettata' (chiave service_role: le policy RLS non
+// si applicano, il trigger dei posti sì). Non crea notifiche: nessuna regola del DB le genera all'inserimento.
+async function iscriviAllEvento() {
+  const { data: ev, error: errEv } = await supabase.from('events')
+    .select('id, name, event_date, event_end, aperto_a, max_partecipanti').eq('id', eventoId).maybeSingle();
+  if (errEv) { console.error(`Errore nella lettura dell'evento: ${errEv.message}`); process.exit(1); }
+  if (!ev) { console.error(`Evento "${eventoId}" non trovato su ${nomeAmbiente}.`); process.exit(1); }
+
+  const conAccount = studenti.filter(s => esistenti.has(s.email));
+  const senzaAccount = studenti.filter(s => !esistenti.has(s.email));
+  const ids = conAccount.map(s => esistenti.get(s.email));
+  const { data: gia, error: errGia } = await supabase.from('iscrizioni_eventi')
+    .select('user_id, stato').eq('event_id', eventoId).in('user_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+  if (errGia) { console.error(`Errore nella lettura delle iscrizioni: ${errGia.message}`); process.exit(1); }
+  const statoGia = new Map(gia.map(r => [r.user_id, r.stato]));
+  const { count: accettate } = await supabase.from('iscrizioni_eventi')
+    .select('id', { count: 'exact', head: true }).eq('event_id', eventoId).eq('stato', 'accettata');
+  const daIscrivere = conAccount.filter(s => !statoGia.has(esistenti.get(s.email)));
+
+  console.log(`\nEvento: ${ev.name} (${ev.event_date}${ev.event_end && ev.event_end !== ev.event_date ? ` → ${ev.event_end}` : ''}), aperto a: ${ev.aperto_a}`);
+  console.log(`Posti: ${ev.max_partecipanti ?? 'senza limite'}   Iscrizioni accettate oggi: ${accettate ?? 0}`);
+  console.log(`\nStudenti validi nel file: ${studenti.length}   Con problemi (saltati): ${problemi.length}`);
+  problemi.forEach(p => console.log(`  ✗ ${p}`));
+  console.log(`Senza account su JumpIn (saltati): ${senzaAccount.length}`);
+  senzaAccount.forEach(s => console.log(`  • riga ${s.riga}: ${maschera(s.email)}`));
+  console.log(`Già iscritti (saltati, stato invariato): ${statoGia.size}`);
+  [...new Set(gia.map(r => r.stato))].forEach(st => console.log(`  • ${gia.filter(r => r.stato === st).length} × ${st}`));
+  console.log(`Iscrizioni da creare (accettate): ${daIscrivere.length}`);
+  if (ev.max_partecipanti != null && (accettate ?? 0) + daIscrivere.length > ev.max_partecipanti)
+    console.log(`⚠️  Supera i posti (${ev.max_partecipanti}): il database rifiuterà le iscrizioni oltre il limite.`);
+
+  if (!esegui) { console.log('\nProva a vuoto: nessuna iscrizione creata. Per crearle aggiungi --esegui.'); process.exit(0); }
+  if (!daIscrivere.length) { console.log('\nNiente da fare.'); process.exit(0); }
+  const conferma = ambiente === 'prod' ? 'PRODUCTION' : 'SI';
+  const risposta = await chiedi(`\nIscrivo ${daIscrivere.length} studenti a "${ev.name}" su ${nomeAmbiente}. Scrivi ${conferma} per continuare: `);
+  if (risposta !== conferma) { console.log('Annullato: nessuna iscrizione creata.'); process.exit(0); }
+
+  let fatte = 0; const errori = [];
+  for (const s of daIscrivere) {
+    const { error } = await supabase.from('iscrizioni_eventi')
+      .insert({ event_id: eventoId, user_id: esistenti.get(s.email), stato: 'accettata' });
+    if (error) errori.push(`riga ${s.riga} (${maschera(s.email)}): ${error.message}`);
+    else { fatte++; process.stdout.write(`\r  iscritti ${fatte}/${daIscrivere.length}`); }
+  }
+  console.log(`\n\nIscrizioni create: ${fatte}   Errori: ${errori.length}`);
+  errori.forEach(e => console.log(`  ✗ ${e}`));
+  const { count: dopo } = await supabase.from('iscrizioni_eventi')
+    .select('id', { count: 'exact', head: true }).eq('event_id', eventoId).eq('stato', 'accettata')
+    .in('user_id', conAccount.map(s => esistenti.get(s.email)));
+  console.log(`Verifica: ${dopo ?? '?'}/${conAccount.length} studenti del file risultano iscritti con stato accettata.`);
+  process.exit(0);
 }

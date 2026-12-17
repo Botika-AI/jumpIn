@@ -184,7 +184,7 @@ public/
   logo.png
 
 scripts/import/
-  importa-universitari.mjs        # Import di studenti universitari da CSV (Gioco Zero): prova a vuoto, poi --esegui. File e chiave service_role fuori dal repo
+  importa-universitari.mjs        # Import di studenti universitari da CSV (Gioco Zero): crea gli account, o con --evento li iscrive (accettati) a un evento. Prova a vuoto, poi --esegui. File e chiave service_role fuori dal repo
 
 scripts/sicurezza/
   prova-fase1.mjs                # Prove di sicurezza Fase 1 (attacchi + uso normale) — vedi docs/piano-lavori.md
